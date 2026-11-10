@@ -13,46 +13,49 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topo">
-    <span class="logo-texto" id="logo">Olonan</span>
-    <a href="#agendar" class="btn btn-pequeno">Agendar</a>
+  <header class="topo" id="topo">
+    <div class="topo-caixa">
+      <span class="logo-texto" id="logo">Olonan</span>
+      <a href="#agendar" class="btn btn-pequeno">Agendar</a>
+    </div>
   </header>
 
   <section class="hero">
     <div class="hero-conteudo">
       <img src="logo.png" alt="Olonan Barbearia" class="hero-logo" width="420" height="420">
       <p class="sub">Escolha o serviço, o dia e o horário. Sem fila, sem espera.</p>
-      <a href="#agendar" class="btn">Agendar horário</a>
+      <a href="#agendar" class="btn btn-hero">Agendar horário</a>
     </div>
   </section>
 
   <section class="secao" id="servicos">
-    <h2>Serviços</h2>
+    <h2 class="revelar">Serviços</h2>
+    <p class="dica revelar">Toque em um serviço para agendar.</p>
     <ul class="lista-servicos" id="lista-servicos"></ul>
   </section>
 
   <section class="secao escura" id="agendar">
-    <h2>Agende seu horário</h2>
+    <h2 class="revelar">Agende seu horário</h2>
     <form id="form" class="form" novalidate>
-      <div class="passo">
+      <div class="passo revelar">
         <label for="servico">1. Serviço</label>
         <select id="servico" required></select>
       </div>
 
-      <div class="passo">
+      <div class="passo revelar" style="--d:80ms">
         <label for="data">2. Dia</label>
         <input type="date" id="data" required>
         <p class="aviso" id="aviso-dia" hidden></p>
       </div>
 
-      <div class="passo">
+      <div class="passo revelar" style="--d:160ms">
         <label>3. Horário</label>
         <div class="horarios" id="horarios" aria-live="polite">
           <p class="aviso">Escolha o serviço e o dia para ver os horários.</p>
         </div>
       </div>
 
-      <div class="passo duas-colunas">
+      <div class="passo duas-colunas revelar" style="--d:240ms">
         <div>
           <label for="nome">4. Seu nome</label>
           <input type="text" id="nome" autocomplete="name" required>
@@ -63,22 +66,28 @@
         </div>
       </div>
 
+      <p class="resumo-vivo" id="resumo-vivo" aria-live="polite"></p>
       <p class="erro" id="erro" role="alert" hidden></p>
       <button type="submit" class="btn" id="enviar">Confirmar agendamento</button>
     </form>
 
     <div class="sucesso" id="sucesso" hidden>
+      <svg class="check" viewBox="0 0 52 52" aria-hidden="true">
+        <circle cx="26" cy="26" r="24"></circle>
+        <path d="M14 27l8 8 16-17"></path>
+      </svg>
       <h3>Horário reservado!</h3>
       <p id="resumo"></p>
-      <a class="btn" id="link-whatsapp" target="_blank" rel="noopener">Avisar a barbearia no WhatsApp</a>
+      <p class="abrindo" id="abrindo">Abrindo o WhatsApp para avisar a barbearia…</p>
+      <a class="btn" id="link-whatsapp" target="_blank" rel="noopener">Abrir WhatsApp agora</a>
       <button type="button" class="btn btn-contorno" id="novo">Fazer outro agendamento</button>
     </div>
   </section>
 
   <footer class="rodape">
-    <p class="rodape-nome">Olonan Barbearia</p>
-    <p id="rodape-horario"></p>
-    <p><a id="rodape-telefone" target="_blank" rel="noopener"></a></p>
+    <p class="rodape-nome revelar">Olonan Barbearia</p>
+    <p id="rodape-horario" class="revelar" style="--d:80ms"></p>
+    <p class="revelar" style="--d:160ms"><a id="rodape-telefone" target="_blank" rel="noopener"></a></p>
   </footer>
 
   <script src="app.js"></script>

@@ -99,8 +99,9 @@ function montarPagina() {
   $("rodape-telefone").textContent = "WhatsApp " + CONFIG.telefoneExibicao;
   $("rodape-telefone").href = "https://wa.me/" + CONFIG.whatsapp;
 
-  $("lista-servicos").innerHTML = CONFIG.servicos.map((s) =>
-    `<li><span class="nome">${s.nome}<span class="tempo">${textoDuracao(s.min)}</span></span>` +
+  $("lista-servicos").innerHTML = CONFIG.servicos.map((s, i) =>
+    `<li class="revelar" style="--d:${(i % 5) * 60}ms" data-id="${s.id}" tabindex="0" role="button" aria-label="Agendar ${s.nome}">` +
+    `<span class="nome">${s.nome}<span class="tempo">${textoDuracao(s.min)}</span></span>` +
     `<span class="preco">${s.aPartir ? '<span class="a-partir">a partir de</span>' : ""}${dinheiro(s.preco)}</span></li>`
   ).join("");
 
@@ -147,7 +148,7 @@ async function atualizarHorarios() {
       return t < fim && t + dur > ini;
     });
     const livre = !passou && !choca;
-    botoes.push(`<button type="button" class="hora" data-hora="${paraHHMM(t)}" ${livre ? "" : "disabled"}>${paraHHMM(t)}</button>`);
+    botoes.push(`<button type="button" class="hora" style="--i:${botoes.length}" data-hora="${paraHHMM(t)}" ${livre ? "" : "disabled"}>${paraHHMM(t)}</button>`);
   }
   caixa.innerHTML = botoes.length ? botoes.join("") : '<p class="aviso">Sem horários para esse serviço neste dia.</p>';
   if (!caixa.querySelector(".hora:not(:disabled)") && botoes.length) {
@@ -193,14 +194,21 @@ async function enviar(e) {
   const resumo = `${serv.nome} — ${formatarData(data)} às ${estado.horaEscolhida}`;
   $("resumo").textContent = resumo + " (" + textoPreco(serv) + ")";
   const msg = `Olá! Sou ${nome} e agendei na Olonan: ${resumo}.`;
-  $("link-whatsapp").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(msg);
+  const linkWhats = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(msg);
+  $("link-whatsapp").href = linkWhats;
   $("form").hidden = true;
   $("sucesso").hidden = false;
   $("sucesso").scrollIntoView({ behavior: "smooth", block: "center" });
+
+  // abre o WhatsApp sozinho, já com a mensagem pronta (o botão fica como reserva)
+  clearTimeout(estado.timerWhats);
+  estado.timerWhats = setTimeout(() => { window.location.href = linkWhats; }, 1200);
 }
 
 function novoAgendamento() {
+  clearTimeout(estado.timerWhats);
   $("form").reset();
+  atualizarResumoVivo();
   $("form").hidden = false;
   $("sucesso").hidden = true;
   estado.horaEscolhida = null;
@@ -215,11 +223,58 @@ $("horarios").addEventListener("click", (e) => {
   b.classList.add("ativo");
   estado.horaEscolhida = b.dataset.hora;
   mostrarErro("");
+  atualizarResumoVivo();
 });
-$("servico").addEventListener("change", atualizarHorarios);
-$("data").addEventListener("change", atualizarHorarios);
+$("servico").addEventListener("change", () => atualizarHorarios().then(atualizarResumoVivo));
+$("data").addEventListener("change", () => atualizarHorarios().then(atualizarResumoVivo));
 $("telefone").addEventListener("input", (e) => { e.target.value = mascararTelefone(e.target.value); });
 $("form").addEventListener("submit", enviar);
 $("novo").addEventListener("click", novoAgendamento);
 
+// ---------- dinâmica da página ----------
+// linha com o resumo do que o cliente já escolheu
+function atualizarResumoVivo() {
+  const s = servicoAtual(), data = $("data").value;
+  const partes = [s.nome];
+  if (data) partes.push(formatarData(data));
+  if (estado.horaEscolhida) partes.push("às " + estado.horaEscolhida);
+  partes.push(textoPreco(s));
+  $("resumo-vivo").textContent = partes.join(" · ");
+}
+
+// tocar num serviço da lista já escolhe ele no formulário e desce até lá
+function escolherServico(id) {
+  const sel = $("servico");
+  sel.value = id;
+  sel.dispatchEvent(new Event("change"));
+  $("agendar").scrollIntoView({ behavior: "smooth", block: "start" });
+  sel.classList.remove("destaque"); void sel.offsetWidth; sel.classList.add("destaque");
+}
+$("lista-servicos").addEventListener("click", (e) => {
+  const li = e.target.closest("li[data-id]");
+  if (li) escolherServico(li.dataset.id);
+});
+$("lista-servicos").addEventListener("keydown", (e) => {
+  const li = e.target.closest("li[data-id]");
+  if (li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); escolherServico(li.dataset.id); }
+});
+
+// topo: barra cheia no início, pílula pequena no canto quando rola
+const topo = $("topo");
+const aoRolar = () => topo.classList.toggle("compacto", window.scrollY > 60);
+window.addEventListener("scroll", aoRolar, { passive: true });
+
+// elementos aparecem com animação quando entram na tela
+function iniciarRevelar() {
+  const alvos = document.querySelectorAll(".revelar");
+  if (!("IntersectionObserver" in window)) { alvos.forEach((a) => a.classList.add("visivel")); return; }
+  const obs = new IntersectionObserver((itens) => {
+    itens.forEach((i) => { if (i.isIntersecting) { i.target.classList.add("visivel"); obs.unobserve(i.target); } });
+  }, { threshold: 0.12 });
+  alvos.forEach((a) => obs.observe(a));
+}
+
 montarPagina();
+atualizarResumoVivo();
+iniciarRevelar();
+aoRolar();
