@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3d0101">
+  <title>Olonan Barbearia | Agende seu horário</title>
+  <meta name="description" content="Olonan Barbearia. Corte, barba e cuidados com o visual. Agende seu horário online.">
+  <link rel="icon" href="logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topo">
+    <span class="logo-texto" id="logo">Olonan</span>
+    <a href="#agendar" class="btn btn-pequeno">Agendar</a>
+  </header>
+
+  <section class="hero">
+    <div class="hero-conteudo">
+      <img src="logo.png" alt="Olonan Barbearia" class="hero-logo" width="420" height="420">
+      <p class="sub">Escolha o serviço, o dia e o horário. Sem fila, sem espera.</p>
+      <a href="#agendar" class="btn">Agendar horário</a>
+    </div>
+  </section>
+
+  <section class="secao" id="servicos">
+    <h2>Serviços</h2>
+    <ul class="lista-servicos" id="lista-servicos"></ul>
+  </section>
+
+  <section class="secao escura" id="agendar">
+    <h2>Agende seu horário</h2>
+    <form id="form" class="form" novalidate>
+      <div class="passo">
+        <label for="servico">1. Serviço</label>
+        <select id="servico" required></select>
+      </div>
+
+      <div class="passo">
+        <label for="data">2. Dia</label>
+        <input type="date" id="data" required>
+        <p class="aviso" id="aviso-dia" hidden></p>
+      </div>
+
+      <div class="passo">
+        <label>3. Horário</label>
+        <div class="horarios" id="horarios" aria-live="polite">
+          <p class="aviso">Escolha o serviço e o dia para ver os horários.</p>
+        </div>
+      </div>
+
+      <div class="passo duas-colunas">
+        <div>
+          <label for="nome">4. Seu nome</label>
+          <input type="text" id="nome" autocomplete="name" required>
+        </div>
+        <div>
+          <label for="telefone">WhatsApp</label>
+          <input type="tel" id="telefone" autocomplete="tel" placeholder="(34) 99999-9999" required>
+        </div>
+      </div>
+
+      <p class="erro" id="erro" role="alert" hidden></p>
+      <button type="submit" class="btn" id="enviar">Confirmar agendamento</button>
+    </form>
+
+    <div class="sucesso" id="sucesso" hidden>
+      <h3>Horário reservado!</h3>
+      <p id="resumo"></p>
+      <a class="btn" id="link-whatsapp" target="_blank" rel="noopener">Avisar a barbearia no WhatsApp</a>
+      <button type="button" class="btn btn-contorno" id="novo">Fazer outro agendamento</button>
+    </div>
+  </section>
+
+  <footer class="rodape">
+    <p class="rodape-nome">Olonan Barbearia</p>
+    <p id="rodape-horario"></p>
+    <p><a id="rodape-telefone" target="_blank" rel="noopener"></a></p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
