@@ -1,0 +1,23 @@
+{
+  // O nome precisa ser igual ao do Worker no painel da Cloudflare
+  "name": "olonan-barber",
+  "main": "worker.js",
+  "compatibility_date": "2025-11-01",
+
+  // Site: arquivos desta mesma pasta (os que não estão no .assetsignore).
+  // O Worker só responde primeiro em /api/*
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Banco de agendamentos (D1 > olonan_baber > Overview mostra o Database ID).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "olonan_baber",
+      "database_id": "94002805-7a39-44f0-b0a5-21d4c05dfe09"
+    }
+  ]
+}

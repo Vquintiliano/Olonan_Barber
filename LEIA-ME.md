@@ -1,51 +1,50 @@
 # Site da Olonan Barbearia (com agendamento)
 
-## O que tem aqui
+## Arquivos (todos soltos, sem pastas)
 
-- `index.html`, `style.css`, `app.js`: o site (serviços, horários, agendamento).
-- `logo.png`: a logo da Olonan.
-- `functions/api/agendamentos.js`: a parte do servidor que guarda os agendamentos.
+- `index.html`, `style.css`, `app.js`, `logo.png`: o site.
+- `worker.js`: o servidor que guarda os agendamentos no banco D1.
+- `wrangler.jsonc`: configuração do Worker da Cloudflare (nome, banco).
+- `.assetsignore`: lista de arquivos que não ficam públicos (worker.js, wrangler.jsonc etc.).
 - `schema.sql`: cria a tabela do banco.
 
-## 1. Ajustar dados
+## Personalizar
 
-Tudo fica no bloco `CONFIG` no topo do `app.js`: WhatsApp, horário de cada dia da semana (`expediente`),
-serviços, preços e duração. A duração (`min`) é o tempo que o serviço bloqueia na agenda.
-Os valores atuais de duração são estimativas: confira com a barbearia.
+Tudo fica no bloco `CONFIG` no topo de `app.js`: WhatsApp, horário de cada dia
+(`expediente`), serviços, preços e duração. Se mudar serviços, duração ou horários,
+mude também as constantes no começo de `worker.js`.
 
-Se mudar serviços, duração ou horário, mude também as constantes no começo de
-`functions/api/agendamentos.js`.
+## Ver no computador (modo demonstração)
 
-## 2. Testar sem servidor (modo demonstração)
+Abra `index.html` no navegador. Os agendamentos ficam salvos só nesse navegador.
 
-Abra o `index.html` no navegador, ou arraste a pasta no Netlify Drop. Sem servidor,
-os agendamentos ficam salvos só no navegador de quem testou. Serve para mostrar o
-funcionamento, mas **não** impede que dois clientes reservem o mesmo horário.
+## Publicar (Cloudflare Worker + GitHub)
 
-## 3. Publicar de verdade no Cloudflare Pages (grátis)
+1. **Banco:** na Cloudflare, D1 > olonan_baber > Console. Execute o conteúdo de `schema.sql`
+   (uma instrução por vez). Digite `/tables` para conferir.
+2. **Database ID:** na página do banco (aba Overview) copie o "Database ID".
+3. **GitHub:** no repositório, Add file > Upload files. Envie `worker.js`, `wrangler.jsonc`
+   e `.assetsignore` (e `app.js` se mudou). Faça Commit.
+4. **wrangler.jsonc:** no GitHub, abra o arquivo, clique no lápis, troque
+   `COLE_AQUI_O_DATABASE_ID` pelo ID copiado e faça Commit.
+5. A Cloudflare publica sozinha a cada commit. Acompanhe em Workers & Pages > olonan-barber > Deployments.
+6. Abra o endereço `.workers.dev`, faça um agendamento de teste e confira no console do D1:
 
-1. Crie uma conta grátis em cloudflare.com e suba esta pasta para um repositório
-   no GitHub (privado serve).
-2. No painel: Workers & Pages > Create > Pages > Connect to Git. Escolha o repositório.
-   Deixe o comando de build vazio e a pasta de saída como `/`.
-3. Crie o banco: Storage & Databases > D1 > Create database (nome sugerido: `olonan`).
-   Na aba Console do banco, cole o conteúdo de `schema.sql` e execute.
-4. No projeto Pages: Settings > Bindings > Add > D1 database.
-   Nome da variável: `DB`. Escolha o banco criado. Salve e faça um novo deploy.
-5. Em Custom domains, ligue o domínio da barbearia (ex.: .com.br do Registro.br).
+       SELECT data, hora, nome, telefone, servico FROM agendamentos
+       WHERE data >= date('now') ORDER BY data, hora;
 
-## 4. Ver os agendamentos
+7. Domínio próprio: no Worker, Settings > Domains & Routes > Add > Custom domain.
 
-No painel da Cloudflare, abra o banco D1 > Console e rode:
+## Observações
 
-    SELECT data, hora, nome, telefone, servico FROM agendamentos
-    WHERE data >= date('now') ORDER BY data, hora;
-
-O cliente também manda uma mensagem no WhatsApp da barbearia ao final do agendamento.
+- O nome em `wrangler.jsonc` (`olonan-barber`) precisa ser igual ao nome do Worker no painel.
+- Se o servidor ou o banco falhar, o cliente vê um aviso e o agendamento não é aceito.
+- Depois do agendamento, o site abre o WhatsApp da barbearia com a mensagem pronta.
+  O cliente ainda precisa tocar em Enviar.
 
 ## Próximos passos possíveis
 
 - Página de administração protegida por senha para ver e cancelar horários.
-- Lembrete automático por WhatsApp.
+- Lembrete automático por WhatsApp (API oficial, paga).
 - Mais de um barbeiro, cada um com sua agenda.
 - Bloquear dias específicos (feriados, folgas).

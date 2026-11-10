@@ -63,34 +63,41 @@ const LS_KEY = "olonan_agendamentos";
 const lerLocal = () => { try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { return []; } };
 const gravarLocal = (lista) => { try { localStorage.setItem(LS_KEY, JSON.stringify(lista)); } catch {} };
 
+const ehJson = (r) => (r.headers.get("content-type") || "").includes("json");
+const ERRO_SERVIDOR = "Não conseguimos reservar agora. Tente de novo em instantes ou chame a barbearia no WhatsApp.";
+
+// Devolve a lista de horários ocupados, ou null se o servidor existe mas falhou.
+// Modo demonstração (arquivo aberto no computador ou hospedagem sem servidor): usa só este navegador.
 async function buscarOcupados(data) {
-  try {
-    const r = await fetch("/api/agendamentos?data=" + data);
-    if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) throw new Error("sem api");
-    return await r.json();
-  } catch {
-    return lerLocal().filter((a) => a.data === data).map((a) => ({ hora: a.hora, duracao: a.duracao }));
+  if (location.protocol !== "file:") {
+    try {
+      const r = await fetch("/api/agendamentos?data=" + data);
+      if (r.ok && ehJson(r)) return await r.json();
+      if (r.status >= 500) return null;
+    } catch { return null; }
   }
+  return lerLocal().filter((a) => a.data === data).map((a) => ({ hora: a.hora, duracao: a.duracao }));
 }
 
 async function salvarAgendamento(dados) {
-  try {
-    const r = await fetch("/api/agendamentos", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(dados)
-    });
-    if (r.status === 409) return { ok: false, erro: "Esse horário acabou de ser ocupado. Escolha outro." };
-    if (r.status === 400) { const j = await r.json(); return { ok: false, erro: j.erro || "Dados inválidos." }; }
-    if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) throw new Error("sem api");
-    return { ok: true };
-  } catch {
-    // modo demonstração (site sem servidor): guarda só neste navegador
-    const lista = lerLocal();
-    lista.push({ ...dados, duracao: servicoAtual().min });
-    gravarLocal(lista);
-    return { ok: true, local: true };
+  if (location.protocol !== "file:") {
+    try {
+      const r = await fetch("/api/agendamentos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dados)
+      });
+      if (r.status === 409) return { ok: false, erro: "Esse horário acabou de ser ocupado. Escolha outro." };
+      if (r.status === 400 && ehJson(r)) { const j = await r.json(); return { ok: false, erro: j.erro || "Dados inválidos." }; }
+      if (r.ok && ehJson(r)) return { ok: true };
+      if (r.status >= 500) return { ok: false, erro: ERRO_SERVIDOR };
+    } catch { return { ok: false, erro: ERRO_SERVIDOR }; }
   }
+  // modo demonstração (sem servidor): guarda só neste navegador
+  const lista = lerLocal();
+  lista.push({ ...dados, duracao: servicoAtual().min });
+  gravarLocal(lista);
+  return { ok: true, local: true };
 }
 
 // ---------- tela ----------
@@ -133,7 +140,12 @@ async function atualizarHorarios() {
   }
 
   caixa.innerHTML = '<p class="aviso">Carregando horários...</p>';
-  estado.ocupados = await buscarOcupados(data);
+  const ocupados = await buscarOcupados(data);
+  if (ocupados === null) {
+    caixa.innerHTML = '<p class="aviso">Não conseguimos carregar os horários agora. Tente de novo em instantes.</p>';
+    return;
+  }
+  estado.ocupados = ocupados;
 
   const dur = servicoAtual().min;
   const agora = new Date();
