@@ -1,6 +1,6 @@
 {
   // O nome precisa ser igual ao do Worker no painel da Cloudflare
-  "name": "olonan-barbearia",
+  "name": "barbearia",
   "main": "worker.js",
   "compatibility_date": "2025-11-01",
 
