@@ -12,12 +12,12 @@
     "run_worker_first": ["/api/*"]
   },
 
-  // Banco de agendamentos (D1 > olonan_baber > Overview mostra o Database ID).
+  // Banco de agendamentos (D1 > olonan_db > Overview mostra o Database ID).
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "olonan_baber",
-      "database_id": "94002805-7a39-44f0-b0a5-21d4c05dfe09"
+      "database_name": "olonan_db",
+      "database_id": "6c4030d4-1c34-4938-987d-4f5a7ef2be20"
     }
   ]
 }
