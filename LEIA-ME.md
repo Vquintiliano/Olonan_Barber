@@ -14,6 +14,33 @@ Tudo fica no bloco `CONFIG` no topo de `app.js`: WhatsApp, horário de cada dia
 (`expediente`), serviços, preços e duração. Se mudar serviços, duração ou horários,
 mude também as constantes no começo de `worker.js`.
 
+## Endereço (opcional)
+
+No topo de `app.js`, preencha `endereco: ""` (ex.: `"Rua X, 123 - Bairro, Cidade"`).
+Com isso aparece a seção "Onde estamos" com botão para abrir no mapa.
+
+## Perguntas frequentes
+
+Os textos estão na função `montarExtras()` em `app.js`. Revise com a barbearia
+(principalmente remarcação e cancelamento) e ajuste ao que ela realmente pratica.
+
+## Painel da dona (cancelar agendamentos)
+
+Endereço: `seusite/admin.html` (não aparece no site nem no Google). Ele mostra a agenda
+e permite cancelar um horário, que volta a ficar livre para novos clientes.
+
+Duas telas: **Por dia** (agenda visual com os horários ocupados em blocos, tira de 14 dias
+com a quantidade de agendamentos, toque no bloco para ver detalhes e cancelar) e **Lista**
+(todos os agendamentos futuros). Se mudar o horário de funcionamento no `app.js`, mude também
+o `EXPEDIENTE` no começo do `admin.js`.
+
+Para ativar, defina a senha na Cloudflare (a senha NÃO fica no código nem no GitHub):
+1. Workers & Pages > olonan-barber > Settings > Variables and Secrets > Add.
+2. Tipo: **Secret** (não use "Text"). Nome: `ADMIN_SENHA`. Valor: uma senha longa.
+3. Salve/Deploy. Pronto: entre em `/admin.html` com essa senha.
+
+Para trocar a senha, repita o passo 2 com o novo valor.
+
 ## Ver no computador (modo demonstração)
 
 Abra `index.html` no navegador. Os agendamentos ficam salvos só nesse navegador.
@@ -44,7 +71,7 @@ Abra `index.html` no navegador. Os agendamentos ficam salvos só nesse navegador
 
 ## Próximos passos possíveis
 
-- Página de administração protegida por senha para ver e cancelar horários.
+- Bloquear horários pelo painel (folgas, almoço, cliente que chegou sem marcar).
 - Lembrete automático por WhatsApp (API oficial, paga).
 - Mais de um barbeiro, cada um com sua agenda.
 - Bloquear dias específicos (feriados, folgas).

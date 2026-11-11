@@ -1,5 +1,6 @@
 // Cloudflare Worker da Olonan Barbearia.
 // - /api/agendamentos  (GET ?data=AAAA-MM-DD | POST): guarda e consulta agendamentos no banco D1.
+// - /api/admin/agendamentos (GET | DELETE ?id=): painel da dona, exige senha.
 // - qualquer outro endereço: entrega os arquivos do site (index.html, style.css, app.js, logo.png).
 
 // Mantenha igual ao CONFIG de app.js
@@ -92,9 +93,63 @@ async function criar(request, env) {
   return json({ ok: true }, 201);
 }
 
+// ---------- painel da dona (protegido por senha) ----------
+// A senha fica guardada na Cloudflare como segredo chamado ADMIN_SENHA (não fica no código nem no GitHub).
+const encoder = new TextEncoder();
+
+async function autorizar(request, env) {
+  if (!env.ADMIN_SENHA) return json({ erro: "O painel ainda não foi ativado: falta definir a senha (ADMIN_SENHA) na Cloudflare." }, 503);
+  const cab = request.headers.get("Authorization") || "";
+  const enviada = cab.startsWith("Bearer ") ? cab.slice(7) : "";
+  // compara os "resumos" das senhas, sem parar no primeiro caractere diferente
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(enviada)),
+    crypto.subtle.digest("SHA-256", encoder.encode(env.ADMIN_SENHA))
+  ]);
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  let dif = 0;
+  for (let i = 0; i < x.length; i++) dif |= x[i] ^ y[i];
+  if (dif !== 0) {
+    await new Promise((r) => setTimeout(r, 600)); // atrapalha tentativas em série
+    return json({ erro: "Senha incorreta." }, 401);
+  }
+  return null;
+}
+
+async function listarAdmin(request, env) {
+  const de = new URL(request.url).searchParams.get("de");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(de || "")) return json({ erro: "Data inválida." }, 400);
+  const { results } = await env.DB
+    .prepare("SELECT id, nome, telefone, servico, data, hora, duracao FROM agendamentos WHERE data >= ? ORDER BY data, hora LIMIT 1000")
+    .bind(de)
+    .all();
+  return json(results);
+}
+
+async function cancelarAdmin(request, env) {
+  const id = Number(new URL(request.url).searchParams.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return json({ erro: "Agendamento inválido." }, 400);
+  const r = await env.DB.prepare("DELETE FROM agendamentos WHERE id = ?").bind(id).run();
+  if (r.meta && r.meta.changes === 0) return json({ erro: "Esse agendamento não existe mais (talvez já tenha sido cancelado)." }, 404);
+  return json({ ok: true });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/api/admin/agendamentos") {
+      const negado = await autorizar(request, env);
+      if (negado) return negado;
+      if (!env.DB) return json({ erro: "Banco de dados não configurado." }, 500);
+      try {
+        if (request.method === "GET") return await listarAdmin(request, env);
+        if (request.method === "DELETE") return await cancelarAdmin(request, env);
+        return json({ erro: "Método não permitido." }, 405);
+      } catch (e) {
+        return json({ erro: "Erro no servidor." }, 500);
+      }
+    }
 
     if (url.pathname === "/api/agendamentos") {
       if (!env.DB) return json({ erro: "Banco de dados não configurado." }, 500);

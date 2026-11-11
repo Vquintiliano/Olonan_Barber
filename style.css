@@ -180,8 +180,126 @@ select.destaque { animation: pop .5s var(--curva); box-shadow: 0 0 0 3px rgba(24
 .check circle { fill: none; stroke: var(--destaque); stroke-width: 2; stroke-dasharray: 151; stroke-dashoffset: 151; animation: tracar .7s ease forwards; }
 .check path { fill: none; stroke: var(--destaque); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: tracar .4s ease .6s forwards; }
 
+/* ---------- instagram ---------- */
+@keyframes brilho  { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+@keyframes balancar{ 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
+.ig-card {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: 18px;
+  padding: 22px 22px; border: 1px solid var(--borda); border-radius: 14px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .01));
+  color: var(--texto); text-decoration: none;
+  transition: transform .3s var(--curva), border-color .3s, box-shadow .3s;
+}
+.ig-card::after {
+  content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .14), transparent);
+  transform: skewX(-20deg); animation: brilho 5s ease-in-out infinite; pointer-events: none;
+}
+.ig-card:hover, .ig-card:focus-visible { transform: translateY(-4px); border-color: var(--destaque); box-shadow: 0 14px 30px rgba(0, 0, 0, .4); outline: none; }
+.ig-icone { flex: none; width: 46px; height: 46px; fill: none; stroke: var(--destaque); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ig-card:hover .ig-icone { animation: balancar .6s ease; }
+.ig-texto { display: grid; gap: 2px; min-width: 0; }
+.ig-usuario { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 1.6rem; line-height: 1.1; overflow-wrap: anywhere; }
+.ig-sub { color: var(--suave); font-size: .9rem; }
+.ig-seta { margin-left: auto; font-size: 1.6rem; transition: transform .3s var(--curva); }
+.ig-card:hover .ig-seta { transform: translateX(6px); }
+
+/* ---------- aberto agora / próximo horário ---------- */
+@keyframes ponto { 0% { box-shadow: 0 0 0 0 currentColor; } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
+.status {
+  display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px;
+  padding: 7px 16px; border: 1px solid var(--borda); border-radius: 999px;
+  font-size: .88rem; color: var(--texto); background: rgba(0, 0, 0, .18);
+  animation: subir .8s var(--curva) .45s both;
+}
+.status .ponto { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.status.aberto .ponto { color: #6fdc8c; animation: ponto 1.8s ease-out infinite; }
+.status.fechado .ponto { color: var(--erro); }
+.status:empty, .status:has(#status-texto:empty) { display: none; }
+.proximo {
+  display: block; margin: 16px auto 0; max-width: 100%;
+  padding: 10px 18px; cursor: pointer;
+  background: transparent; color: var(--texto);
+  border: 1px dashed var(--suave); border-radius: 999px;
+  font: 500 .92rem "Inter", sans-serif;
+  transition: background .2s, border-color .2s, transform .2s var(--curva);
+  animation: subir .6s var(--curva) both;
+}
+.proximo:hover { background: rgba(255, 255, 255, .08); border-color: var(--destaque); transform: translateY(-2px); }
+
+/* ---------- seu próximo horário ---------- */
+.meu-agendamento {
+  position: relative; max-width: 680px; margin: 0 20px 8px; padding: 20px 46px 20px 20px;
+  border: 1px solid var(--destaque); border-radius: 14px; background: rgba(255, 255, 255, .07);
+  animation: subir .6s var(--curva) both;
+}
+@media (min-width: 760px) { .meu-agendamento { margin: 0 auto 8px; } }
+.meu-titulo { margin: 0 0 2px; color: var(--suave); font-size: .8rem; text-transform: uppercase; letter-spacing: .12em; }
+.meu-texto { margin: 0 0 14px; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 1.45rem; line-height: 1.2; }
+.meu-botoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.meu-botoes .btn { margin: 0; }
+.meu-fechar {
+  position: absolute; top: 8px; right: 10px; width: 32px; height: 32px; cursor: pointer;
+  background: transparent; border: 0; color: var(--suave); font-size: 1.6rem; line-height: 1; border-radius: 50%;
+}
+.meu-fechar:hover { color: var(--texto); background: rgba(255, 255, 255, .1); }
+
+/* ---------- como funciona ---------- */
+.passos { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+@media (min-width: 640px) { .passos { grid-template-columns: repeat(3, 1fr); } }
+.passo-card {
+  display: grid; gap: 6px; align-content: start; padding: 20px;
+  border: 1px solid var(--borda); border-radius: 14px; background: rgba(255, 255, 255, .03);
+  color: var(--suave); font-size: .92rem;
+  transition: transform .3s var(--curva), border-color .3s, background .3s;
+}
+.passo-card strong { color: var(--texto); font-size: 1.02rem; }
+.passo-card:hover { transform: translateY(-4px); border-color: var(--destaque); background: rgba(255, 255, 255, .06); }
+.passo-num {
+  width: 36px; height: 36px; display: grid; place-items: center; margin-bottom: 4px;
+  border-radius: 50%; background: var(--destaque); color: var(--sobre-destaque);
+  font: 700 1.2rem "Cormorant Garamond", Georgia, serif;
+}
+
+/* ---------- onde estamos ---------- */
+.local-endereco { font-size: 1.1rem; margin: 0 0 16px; }
+
+/* ---------- dúvidas ---------- */
+.faq-item { border-bottom: 1px solid var(--borda); }
+.faq-item summary {
+  list-style: none; cursor: pointer; padding: 16px 34px 16px 4px; position: relative; font-weight: 600;
+  transition: color .2s;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after {
+  content: "+"; position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  font-size: 1.5rem; font-weight: 400; transition: transform .3s var(--curva);
+}
+.faq-item[open] summary::after { transform: translateY(-50%) rotate(45deg); }
+.faq-item summary:hover { color: var(--destaque-hover); }
+.faq-item p { margin: 0; padding: 0 4px 18px; color: var(--suave); animation: subir .35s var(--curva) both; }
+
+/* ---------- botão flutuante de WhatsApp ---------- */
+@keyframes anel { 0% { box-shadow: 0 0 0 0 rgba(246, 239, 232, .5); } 70%, 100% { box-shadow: 0 0 0 14px rgba(246, 239, 232, 0); } }
+.flutuante {
+  position: fixed; right: 14px; bottom: 14px; z-index: 18;
+  display: flex; align-items: center; gap: 10px; padding: 13px;
+  background: var(--destaque); color: var(--sobre-destaque); border-radius: 999px;
+  font: 600 .9rem "Inter", sans-serif; text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .45); animation: anel 2.4s ease-out infinite;
+  opacity: 0; transform: translateY(20px) scale(.9); pointer-events: none;
+  transition: opacity .3s, transform .3s var(--curva), background .2s;
+}
+.flutuante.mostrar { opacity: 1; transform: none; pointer-events: auto; }
+.flutuante:hover { background: var(--destaque-hover); }
+.flutuante svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.flutuante span { max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width .4s var(--curva); }
+.flutuante:hover span, .flutuante:focus-visible span { max-width: 220px; padding-right: 6px; }
+@media (hover: none) { .flutuante span { display: none; } }
+
 /* ---------- rodapé ---------- */
-.rodape { padding: 40px 20px; text-align: center; color: var(--suave); border-top: 1px solid var(--borda); }
+.rodape { padding: 40px 20px 90px; text-align: center; color: var(--suave); border-top: 1px solid var(--borda); }
 .rodape p { margin: 4px 0; }
 .rodape a { color: var(--texto); }
 .rodape-nome { font-family: "Cormorant Garamond", Georgia, serif; font-size: 1.4rem; font-weight: 700; color: var(--texto); letter-spacing: .1em; text-transform: uppercase; }

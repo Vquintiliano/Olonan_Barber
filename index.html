@@ -6,7 +6,23 @@
   <meta name="theme-color" content="#3d0101">
   <title>Olonan Barbearia | Agende seu horário</title>
   <meta name="description" content="Olonan Barbearia. Corte, barba e cuidados com o visual. Agende seu horário online.">
+  <meta property="og:title" content="Olonan Barbearia | Agende seu horário">
+  <meta property="og:description" content="Corte, barba e cuidados com o visual. Escolha o serviço, o dia e o horário online.">
+  <meta property="og:type" content="website">
   <link rel="icon" href="logo.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BarberShop",
+    "name": "Olonan Barbearia",
+    "telephone": "+55 34 98409-9223",
+    "sameAs": ["https://www.instagram.com/joycsantanna_/"],
+    "openingHoursSpecification": [
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "08:00", "closes": "19:00" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "08:00", "closes": "15:00" }
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -24,7 +40,19 @@
     <div class="hero-conteudo">
       <img src="logo.png" alt="Olonan Barbearia" class="hero-logo" width="420" height="420">
       <p class="sub">Escolha o serviço, o dia e o horário. Sem fila, sem espera.</p>
+      <p class="status" id="status-aberto"><span class="ponto"></span><span id="status-texto"></span></p>
       <a href="#agendar" class="btn btn-hero">Agendar horário</a>
+      <button type="button" class="proximo" id="proximo" hidden></button>
+    </div>
+  </section>
+
+  <section class="meu-agendamento" id="meu-agendamento" hidden aria-live="polite">
+    <button type="button" class="meu-fechar" id="meu-fechar" aria-label="Fechar aviso">×</button>
+    <p class="meu-titulo">Seu próximo horário</p>
+    <p class="meu-texto" id="meu-texto"></p>
+    <div class="meu-botoes">
+      <button type="button" class="btn btn-pequeno" id="meu-calendario">Adicionar ao calendário</button>
+      <a class="btn btn-pequeno btn-contorno" id="meu-remarcar" target="_blank" rel="noopener">Remarcar ou cancelar</a>
     </div>
   </section>
 
@@ -32,6 +60,30 @@
     <h2 class="revelar">Serviços</h2>
     <p class="dica revelar">Toque em um serviço para agendar.</p>
     <ul class="lista-servicos" id="lista-servicos"></ul>
+  </section>
+
+  <section class="secao" id="como-funciona">
+    <h2 class="revelar">Como funciona</h2>
+    <ol class="passos">
+      <li class="passo-card revelar"><span class="passo-num">1</span><strong>Escolha o serviço</strong><span>Veja os preços e toque no que você quer fazer.</span></li>
+      <li class="passo-card revelar" style="--d:100ms"><span class="passo-num">2</span><strong>Marque dia e horário</strong><span>Só aparecem os horários livres, sem esperar resposta.</span></li>
+      <li class="passo-card revelar" style="--d:200ms"><span class="passo-num">3</span><strong>Confirme no WhatsApp</strong><span>A mensagem já vai pronta para a barbearia.</span></li>
+    </ol>
+  </section>
+
+  <section class="secao" id="instagram">
+    <h2 class="revelar">Acompanhe os trabalhos</h2>
+    <a class="ig-card revelar" id="ig-link" target="_blank" rel="noopener" style="--d:80ms">
+      <svg class="ig-icone" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M8 16h8l3-5h10l3 5h8a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V18a2 2 0 0 1 2-2z"></path>
+        <circle cx="24" cy="27" r="7"></circle>
+      </svg>
+      <span class="ig-texto">
+        <span class="ig-usuario" id="ig-usuario"></span>
+        <span class="ig-sub">Veja cortes, barbas e novidades no Instagram</span>
+      </span>
+      <span class="ig-seta" aria-hidden="true">→</span>
+    </a>
   </section>
 
   <section class="secao escura" id="agendar">
@@ -84,11 +136,28 @@
     </div>
   </section>
 
+  <section class="secao" id="local" hidden>
+    <h2 class="revelar">Onde estamos</h2>
+    <p class="local-endereco revelar" id="local-endereco"></p>
+    <a class="btn btn-contorno revelar" id="local-mapa" target="_blank" rel="noopener">Abrir no mapa</a>
+  </section>
+
+  <section class="secao" id="faq">
+    <h2 class="revelar">Dúvidas frequentes</h2>
+    <div id="faq-lista"></div>
+  </section>
+
   <footer class="rodape">
     <p class="rodape-nome revelar">Olonan Barbearia</p>
     <p id="rodape-horario" class="revelar" style="--d:80ms"></p>
     <p class="revelar" style="--d:160ms"><a id="rodape-telefone" target="_blank" rel="noopener"></a></p>
+    <p class="revelar" style="--d:240ms"><a id="rodape-ig" target="_blank" rel="noopener"></a></p>
   </footer>
+
+  <a class="flutuante" id="flutuante" target="_blank" rel="noopener" aria-label="Tirar dúvidas no WhatsApp">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"></path></svg>
+    <span>Dúvidas? Chame no WhatsApp</span>
+  </a>
 
   <script src="app.js"></script>
 </body>

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#3d0101">
+  <title>Painel | Olonan Barbearia</title>
+  <link rel="icon" href="logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { min-height: 100vh; }
+    .adm { max-width: 720px; margin: 0 auto; padding: 24px 20px 90px; }
+    .adm-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+    .adm-titulo { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 1.9rem; margin: 0; line-height: 1.1; }
+    .adm-sub { color: var(--suave); font-size: .9rem; margin: 2px 0 0; }
+    .adm-login { max-width: 380px; margin: 14vh auto 0; display: grid; gap: 14px; text-align: center; }
+    .adm-login img { width: 220px; max-width: 70%; height: auto; margin: 0 auto; mix-blend-mode: lighten; }
+    .adm-login label { text-align: left; font-weight: 600; }
+    .adm-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; }
+    .filtro {
+      padding: 8px 16px; border-radius: 999px; cursor: pointer; background: transparent; color: var(--texto);
+      border: 1px solid var(--borda); font: 500 .88rem "Inter", sans-serif; transition: background .2s, border-color .2s;
+    }
+    .filtro:hover { border-color: var(--destaque); }
+    .filtro.ativo { background: var(--destaque); color: var(--sobre-destaque); border-color: var(--destaque); }
+    .adm-contagem { margin-left: auto; color: var(--suave); font-size: .88rem; }
+    .dia h3 { font-size: 1.35rem; margin: 26px 0 10px; text-transform: capitalize; }
+    .dia h3 small { font: 400 .85rem "Inter", sans-serif; color: var(--suave); text-transform: none; margin-left: 6px; }
+    .cartao {
+      display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center;
+      padding: 16px; margin-bottom: 10px; border: 1px solid var(--borda); border-radius: 12px; background: rgba(255,255,255,.04);
+      animation: subir .35s var(--curva) both; transition: opacity .3s, transform .3s var(--curva);
+    }
+    .cartao.saindo { opacity: 0; transform: translateX(30px); }
+    .cartao .hora-grande { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 1.7rem; line-height: 1; }
+    .cartao .hora-grande small { display: block; font: 400 .75rem "Inter", sans-serif; color: var(--suave); margin-top: 4px; }
+    .cartao .quem { font-weight: 600; overflow-wrap: anywhere; }
+    .cartao .oque { color: var(--suave); font-size: .9rem; }
+    .cartao .acoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .cartao .btn { padding: 9px 16px; font-size: .85rem; margin: 0; }
+    .btn-perigo { background: transparent; color: var(--erro); border: 1px solid var(--erro); }
+    .btn-perigo:hover { background: rgba(255,157,143,.12); }
+    .vazio { text-align: center; color: var(--suave); padding: 50px 10px; border: 1px dashed var(--borda); border-radius: 12px; }
+    .aviso-erro { color: var(--erro); margin: 0; font-weight: 500; }
+    .abas { display: flex; gap: 6px; padding: 4px; margin-bottom: 18px; border: 1px solid var(--borda); border-radius: 999px; width: fit-content; }
+    .aba { padding: 9px 20px; border-radius: 999px; border: 0; cursor: pointer; background: transparent; color: var(--texto); font: 600 .9rem "Inter", sans-serif; transition: background .2s, color .2s; }
+    .aba.ativo { background: var(--destaque); color: var(--sobre-destaque); }
+    .dia-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .dia-nav .seta { width: 42px; height: 42px; flex: none; border-radius: 50%; cursor: pointer; background: transparent; color: var(--texto); border: 1px solid var(--borda); font-size: 1.2rem; transition: border-color .2s, background .2s; }
+    .dia-nav .seta:hover { border-color: var(--destaque); background: rgba(255,255,255,.07); }
+    .dia-nav .titulo { flex: 1; text-align: center; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 1.35rem; text-transform: capitalize; line-height: 1.1; }
+    .dia-nav .titulo small { display: block; font: 400 .8rem "Inter", sans-serif; color: var(--suave); text-transform: none; margin-top: 2px; }
+    .dia-nav input[type="date"] { width: auto; padding: 9px 10px; font-size: .85rem; }
+    .tira { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; margin-bottom: 8px; scrollbar-width: thin; }
+    .chip {
+      flex: none; width: 56px; padding: 8px 0 7px; border-radius: 14px; cursor: pointer; position: relative;
+      background: transparent; color: var(--texto); border: 1px solid var(--borda); text-align: center; font-family: "Inter", sans-serif;
+      transition: background .2s, border-color .2s, transform .2s var(--curva);
+    }
+    .chip:hover { border-color: var(--destaque); transform: translateY(-2px); }
+    .chip small { display: block; font-size: .7rem; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
+    .chip b { display: block; font: 700 1.3rem "Cormorant Garamond", Georgia, serif; line-height: 1.2; }
+    .chip .conta { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--destaque); color: var(--sobre-destaque); font-size: .72rem; font-weight: 700; }
+    .chip .conta.zero { background: transparent; color: var(--suave); font-weight: 400; }
+    .chip.fechado { opacity: .45; }
+    .chip.ativo { background: var(--destaque); color: var(--sobre-destaque); border-color: var(--destaque); }
+    .chip.ativo small { color: var(--sobre-destaque); }
+    .chip.ativo .conta { background: var(--sobre-destaque); color: var(--destaque); }
+    .chip.ativo .conta.zero { background: transparent; color: var(--sobre-destaque); }
+    .dia-resumo { color: var(--suave); font-size: .9rem; margin: 0 0 14px; }
+    .tempo { position: relative; margin-left: 54px; background-image: linear-gradient(var(--borda) 1px, transparent 1px); background-size: 100% 56px; border-bottom: 1px solid var(--borda); }
+    .tempo .rot { position: absolute; left: -54px; width: 46px; text-align: right; font-size: .78rem; color: var(--suave); transform: translateY(-50%); }
+    .tempo .rot.meia { opacity: .55; font-size: .7rem; }
+    .bloco {
+      position: absolute; left: 8px; right: 2px; padding: 7px 12px; overflow: hidden; cursor: pointer; text-align: left;
+      background: rgba(246,239,232,.16); color: var(--texto); border: 0; border-left: 4px solid var(--destaque); border-radius: 8px;
+      font-family: "Inter", sans-serif; transition: background .2s, transform .2s var(--curva); animation: subir .35s var(--curva) both;
+    }
+    .bloco:hover, .bloco:focus-visible { background: rgba(246,239,232,.26); transform: translateX(3px); outline: none; }
+    .bloco b { display: block; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bloco span { display: block; font-size: .8rem; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .agora { position: absolute; left: -6px; right: 0; height: 2px; background: var(--erro); z-index: 2; pointer-events: none; }
+    .agora::before { content: ""; position: absolute; left: -2px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--erro); }
+    .sheet {
+      position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; width: min(100vw, 520px); z-index: 50;
+      padding: 22px 20px 26px; border-radius: 18px 18px 0 0; background: #2c0101; border: 1px solid var(--destaque); border-bottom: 0;
+      box-shadow: 0 -12px 40px rgba(0,0,0,.6); animation: subir .3s var(--curva) both;
+    }
+    .sheet h2 { font-family: "Cormorant Garamond", Georgia, serif; font-size: 1.8rem; margin: 2px 0 2px; overflow-wrap: anywhere; }
+    .sheet p { margin: 0 0 4px; color: var(--suave); }
+    .sheet .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .sheet .btn { padding: 10px 18px; font-size: .88rem; margin: 0; }
+    .sheet-fechar { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border: 0; border-radius: 50%; cursor: pointer; background: transparent; color: var(--suave); font-size: 1.6rem; line-height: 1; }
+    .sheet-fechar:hover { color: var(--texto); background: rgba(255,255,255,.1); }
+    .toast {
+      position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+      width: min(92vw, 420px); padding: 14px 16px; border-radius: 12px; background: var(--destaque); color: var(--sobre-destaque);
+      box-shadow: 0 10px 30px rgba(0,0,0,.5); transition: opacity .3s, transform .3s var(--curva); z-index: 40;
+    }
+    .toast.mostrar { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .toast strong { display: block; }
+    .toast a { color: var(--sobre-destaque); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="adm">
+    <!-- entrada com senha -->
+    <form class="adm-login" id="login" novalidate>
+      <img src="logo.png" alt="Olonan Barbearia">
+      <p class="adm-sub">Painel da barbearia</p>
+      <div>
+        <label for="senha">Senha</label>
+        <input type="password" id="senha" autocomplete="current-password" required>
+      </div>
+      <p class="aviso-erro" id="erro-login" role="alert" hidden></p>
+      <button type="submit" class="btn" id="entrar">Entrar</button>
+    </form>
+
+    <!-- agenda -->
+    <section id="painel" hidden>
+      <div class="adm-topo">
+        <div>
+          <h1 class="adm-titulo">Agenda</h1>
+          <p class="adm-sub">Cancele um horário para liberá-lo no site.</p>
+        </div>
+        <div>
+          <button type="button" class="btn btn-pequeno btn-contorno" id="sair" style="margin:0">Sair</button>
+        </div>
+      </div>
+      <div class="abas" role="tablist">
+        <button type="button" class="aba ativo" data-aba="dia" role="tab">Por dia</button>
+        <button type="button" class="aba" data-aba="lista" role="tab">Lista</button>
+      </div>
+      <p class="aviso-erro" id="erro-painel" role="alert" hidden></p>
+
+      <!-- agenda visual do dia -->
+      <div id="vista-dia">
+        <div class="dia-nav">
+          <button type="button" class="seta" id="dia-ant" aria-label="Dia anterior">‹</button>
+          <div class="titulo" id="dia-titulo"></div>
+          <button type="button" class="seta" id="dia-prox" aria-label="Próximo dia">›</button>
+          <input type="date" id="dia-data" aria-label="Ir para o dia">
+        </div>
+        <div class="tira" id="tira"></div>
+        <p class="dia-resumo" id="dia-resumo"></p>
+        <div id="tempo-caixa"></div>
+      </div>
+
+      <!-- lista de todos os agendamentos -->
+      <div id="vista-lista" hidden>
+      <div class="adm-barra">
+        <button type="button" class="filtro ativo" data-f="todos">Todos</button>
+        <button type="button" class="filtro" data-f="hoje">Hoje</button>
+        <button type="button" class="filtro" data-f="semana">Próx. 7 dias</button>
+        <button type="button" class="filtro" id="atualizar">Atualizar</button>
+        <span class="adm-contagem" id="contagem"></span>
+      </div>
+      <div id="lista"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="sheet" id="detalhe" role="dialog" aria-label="Detalhes do agendamento" hidden>
+    <button type="button" class="sheet-fechar" id="detalhe-fechar" aria-label="Fechar">×</button>
+    <p class="meu-titulo" id="d-quando"></p>
+    <h2 id="d-nome"></h2>
+    <p id="d-info"></p>
+    <div class="acoes">
+      <a class="btn btn-contorno" id="d-whats" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+      <button type="button" class="btn btn-perigo" id="d-cancelar">Cancelar horário</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="admin.js"></script>
+</body>
+</html>
