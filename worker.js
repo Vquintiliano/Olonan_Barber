@@ -1,6 +1,6 @@
 // Cloudflare Worker da Olonan Barbearia.
 // - /api/agendamentos  (GET ?data=AAAA-MM-DD | POST): guarda e consulta agendamentos no banco D1.
-// - /api/admin/agendamentos (GET | DELETE ?id=): painel da dona, exige senha.
+// - /api/admin/* (config, agendamentos GET | POST | DELETE ?id=): painel do barbeiro, exige usuário e senha.
 // - qualquer outro endereço: entrega os arquivos do site (index.html, style.css, app.js, logo.png).
 
 // Mantenha igual ao CONFIG de app.js
@@ -93,25 +93,46 @@ async function criar(request, env) {
   return json({ ok: true }, 201);
 }
 
-// ---------- painel da dona (protegido por senha) ----------
-// A senha fica guardada na Cloudflare como segredo chamado ADMIN_SENHA (não fica no código nem no GitHub).
+// ---------- painel do barbeiro (login com usuário e senha) ----------
+// Os dados de acesso ficam guardados na Cloudflare (não no código nem no GitHub):
+//   ADMIN_SENHA   (obrigatório)  a senha
+//   ADMIN_USUARIO (opcional)     o usuário; se não existir, o usuário é "olonan"
 const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+function lerCredencial(request) {
+  const cab = request.headers.get("Authorization") || "";
+  if (!cab.startsWith("Basic ")) return { usuario: "", senha: "" };
+  try {
+    const bin = atob(cab.slice(6).trim());
+    const texto = decoder.decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+    const i = texto.indexOf(":");
+    return i < 0 ? { usuario: "", senha: "" } : { usuario: texto.slice(0, i), senha: texto.slice(i + 1) };
+  } catch {
+    return { usuario: "", senha: "" };
+  }
+}
+
+// compara dois textos pelos "resumos", sem parar no primeiro caractere diferente
+async function iguais(a, b) {
+  const [x, y] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(a)),
+    crypto.subtle.digest("SHA-256", encoder.encode(b))
+  ]).then((r) => r.map((d) => new Uint8Array(d)));
+  let dif = 0;
+  for (let i = 0; i < x.length; i++) dif |= x[i] ^ y[i];
+  return dif === 0;
+}
 
 async function autorizar(request, env) {
   if (!env.ADMIN_SENHA) return json({ erro: "O painel ainda não foi ativado: falta definir a senha (ADMIN_SENHA) na Cloudflare." }, 503);
-  const cab = request.headers.get("Authorization") || "";
-  const enviada = cab.startsWith("Bearer ") ? cab.slice(7) : "";
-  // compara os "resumos" das senhas, sem parar no primeiro caractere diferente
-  const [a, b] = await Promise.all([
-    crypto.subtle.digest("SHA-256", encoder.encode(enviada)),
-    crypto.subtle.digest("SHA-256", encoder.encode(env.ADMIN_SENHA))
-  ]);
-  const x = new Uint8Array(a), y = new Uint8Array(b);
-  let dif = 0;
-  for (let i = 0; i < x.length; i++) dif |= x[i] ^ y[i];
-  if (dif !== 0) {
+  const { usuario, senha } = lerCredencial(request);
+  const usuarioCerto = (env.ADMIN_USUARIO || "olonan").trim().toLowerCase();
+  const okUsuario = await iguais(usuario.trim().toLowerCase(), usuarioCerto);
+  const okSenha = await iguais(senha, env.ADMIN_SENHA);
+  if (!(okUsuario && okSenha)) {
     await new Promise((r) => setTimeout(r, 600)); // atrapalha tentativas em série
-    return json({ erro: "Senha incorreta." }, 401);
+    return json({ erro: "Usuário ou senha incorretos." }, 401);
   }
   return null;
 }
@@ -138,17 +159,30 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    if (url.pathname === "/api/admin/agendamentos") {
+    if (url.pathname.startsWith("/api/admin/")) {
       const negado = await autorizar(request, env);
       if (negado) return negado;
-      if (!env.DB) return json({ erro: "Banco de dados não configurado." }, 500);
-      try {
-        if (request.method === "GET") return await listarAdmin(request, env);
-        if (request.method === "DELETE") return await cancelarAdmin(request, env);
-        return json({ erro: "Método não permitido." }, 405);
-      } catch (e) {
-        return json({ erro: "Erro no servidor." }, 500);
+
+      // serviços e horário de funcionamento (para o painel não repetir esses dados)
+      if (url.pathname === "/api/admin/config" && request.method === "GET") {
+        return json({
+          servicos: Object.entries(SERVICOS).map(([id, sv]) => ({ id, nome: sv.nome, min: sv.min })),
+          expediente: EXPEDIENTE
+        });
       }
+
+      if (url.pathname === "/api/admin/agendamentos") {
+        if (!env.DB) return json({ erro: "Banco de dados não configurado." }, 500);
+        try {
+          if (request.method === "GET") return await listarAdmin(request, env);
+          if (request.method === "POST") return await criar(request, env); // barbeiro marca para o cliente (mesmas regras do site)
+          if (request.method === "DELETE") return await cancelarAdmin(request, env);
+          return json({ erro: "Método não permitido." }, 405);
+        } catch (e) {
+          return json({ erro: "Erro no servidor." }, 500);
+        }
+      }
+      return json({ erro: "Não encontrado." }, 404);
     }
 
     if (url.pathname === "/api/agendamentos") {

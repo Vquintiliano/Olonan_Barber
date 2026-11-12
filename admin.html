@@ -96,6 +96,13 @@
     .sheet .btn { padding: 10px 18px; font-size: .88rem; margin: 0; }
     .sheet-fechar { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border: 0; border-radius: 50%; cursor: pointer; background: transparent; color: var(--suave); font-size: 1.6rem; line-height: 1; }
     .sheet-fechar:hover { color: var(--texto); background: rgba(255,255,255,.1); }
+    .btn-novo { width: 100%; margin-bottom: 16px; }
+    .sheet { max-height: 92vh; overflow-y: auto; }
+    .sheet h2 { padding-right: 36px; }
+    .novo-form { display: grid; gap: 16px; margin-top: 14px; }
+    .novo-form label { display: block; font-weight: 600; margin-bottom: 6px; }
+    .novo-form .check { display: flex; align-items: center; gap: 10px; font-weight: 500; margin: 0; cursor: pointer; }
+    .novo-form .check input { width: 20px; height: 20px; padding: 0; flex: none; accent-color: var(--destaque); }
     .toast {
       position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
       width: min(92vw, 420px); padding: 14px 16px; border-radius: 12px; background: var(--destaque); color: var(--sobre-destaque);
@@ -111,7 +118,11 @@
     <!-- entrada com senha -->
     <form class="adm-login" id="login" novalidate>
       <img src="logo.png" alt="Olonan Barbearia">
-      <p class="adm-sub">Painel da barbearia</p>
+      <p class="adm-sub">Área do barbeiro</p>
+      <div>
+        <label for="usuario">Usuário</label>
+        <input type="text" id="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="olonan" required>
+      </div>
       <div>
         <label for="senha">Senha</label>
         <input type="password" id="senha" autocomplete="current-password" required>
@@ -125,12 +136,13 @@
       <div class="adm-topo">
         <div>
           <h1 class="adm-titulo">Agenda</h1>
-          <p class="adm-sub">Cancele um horário para liberá-lo no site.</p>
+          <p class="adm-sub">Veja os agendamentos, marque para um cliente ou cancele um horário.</p>
         </div>
         <div>
           <button type="button" class="btn btn-pequeno btn-contorno" id="sair" style="margin:0">Sair</button>
         </div>
       </div>
+      <button type="button" class="btn btn-novo" id="abrir-novo">+ Marcar para um cliente</button>
       <div class="abas" role="tablist">
         <button type="button" class="aba ativo" data-aba="dia" role="tab">Por dia</button>
         <button type="button" class="aba" data-aba="lista" role="tab">Lista</button>
@@ -172,6 +184,49 @@
     <div class="acoes">
       <a class="btn btn-contorno" id="d-whats" target="_blank" rel="noopener">Chamar no WhatsApp</a>
       <button type="button" class="btn btn-perigo" id="d-cancelar">Cancelar horário</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="novo" role="dialog" aria-label="Marcar horário para um cliente" hidden>
+    <button type="button" class="sheet-fechar" id="novo-fechar" aria-label="Fechar">×</button>
+    <div id="n-cabecalho">
+      <p class="meu-titulo">Novo agendamento</p>
+      <h2>Marcar para um cliente</h2>
+    </div>
+    <form class="novo-form" id="n-form" novalidate>
+      <div>
+        <label for="n-nome">Nome do cliente</label>
+        <input type="text" id="n-nome" autocomplete="off">
+      </div>
+      <div>
+        <label for="n-fone">WhatsApp do cliente</label>
+        <input type="tel" id="n-fone" autocomplete="off" placeholder="(34) 99999-9999">
+      </div>
+      <div>
+        <label for="n-servico">Serviço</label>
+        <select id="n-servico"></select>
+      </div>
+      <div>
+        <label for="n-data">Dia</label>
+        <input type="date" id="n-data">
+      </div>
+      <div>
+        <label>Horário</label>
+        <div class="horarios" id="n-horarios" aria-live="polite"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="n-avisar" checked> Avisar o cliente no WhatsApp ao marcar</label>
+      <p class="aviso-erro" id="n-erro" role="alert" hidden></p>
+      <button type="submit" class="btn" id="n-enviar">Marcar horário</button>
+    </form>
+    <div id="n-ok" hidden>
+      <h2>Horário marcado!</h2>
+      <p id="n-resumo"></p>
+      <p id="n-aviso-wa"></p>
+      <div class="acoes">
+        <a class="btn" id="n-whats" target="_blank" rel="noopener">Enviar aviso no WhatsApp</a>
+        <button type="button" class="btn btn-contorno" id="n-outro">Marcar outro</button>
+        <button type="button" class="btn btn-contorno" id="n-fechar2">Fechar</button>
+      </div>
     </div>
   </div>
 

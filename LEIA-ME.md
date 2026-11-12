@@ -24,22 +24,25 @@ Com isso aparece a seção "Onde estamos" com botão para abrir no mapa.
 Os textos estão na função `montarExtras()` em `app.js`. Revise com a barbearia
 (principalmente remarcação e cancelamento) e ajuste ao que ela realmente pratica.
 
-## Painel da dona (cancelar agendamentos)
+## Área do barbeiro (login)
 
-Endereço: `seusite/admin.html` (não aparece no site nem no Google). Ele mostra a agenda
-e permite cancelar um horário, que volta a ficar livre para novos clientes.
+Endereço: `seusite/admin.html` (não aparece no site nem no Google). Login com um único usuário.
 
-Duas telas: **Por dia** (agenda visual com os horários ocupados em blocos, tira de 14 dias
-com a quantidade de agendamentos, toque no bloco para ver detalhes e cancelar) e **Lista**
-(todos os agendamentos futuros). Se mudar o horário de funcionamento no `app.js`, mude também
-o `EXPEDIENTE` no começo do `admin.js`.
+- **Por dia:** agenda visual (blocos por horário, com nome, serviço e telefone).
+- **Lista:** todos os agendamentos de hoje em diante, com nome, telefone e serviço.
+- **Marcar para um cliente:** o barbeiro escolhe nome, WhatsApp, serviço, dia e horário (só aparecem
+  horários livres). Ao marcar, o WhatsApp abre com a mensagem de confirmação pronta para o cliente;
+  basta tocar em enviar. (Enviar sem nenhum toque exigiria a API oficial do WhatsApp Business, paga.)
+- **Cancelar:** libera o horário no site e oferece avisar o cliente pelo WhatsApp.
 
-Para ativar, defina a senha na Cloudflare (a senha NÃO fica no código nem no GitHub):
+Acesso (guardado na Cloudflare, nunca no código ou no GitHub):
 1. Workers & Pages > olonan-barber > Settings > Variables and Secrets > Add.
-2. Tipo: **Secret** (não use "Text"). Nome: `ADMIN_SENHA`. Valor: uma senha longa.
-3. Salve/Deploy. Pronto: entre em `/admin.html` com essa senha.
+2. Tipo **Secret**, nome `ADMIN_SENHA`, valor = a senha. (Obrigatório.)
+3. Opcional: outro Secret `ADMIN_USUARIO` com o nome de usuário. Sem ele, o usuário é `olonan`
+   (maiúsculas e minúsculas não importam).
 
-Para trocar a senha, repita o passo 2 com o novo valor.
+O horário de funcionamento e a lista de serviços do painel vêm do servidor (`worker.js`),
+então ficam sempre iguais aos do site.
 
 ## Ver no computador (modo demonstração)
 
@@ -47,7 +50,7 @@ Abra `index.html` no navegador. Os agendamentos ficam salvos só nesse navegador
 
 ## Publicar (Cloudflare Worker + GitHub)
 
-1. **Banco:** na Cloudflare, D1 > olonan_baber > Console. Execute o conteúdo de `schema.sql`
+1. **Banco:** na Cloudflare, D1 > olonan_db > Console. Execute o conteúdo de `schema.sql`
    (uma instrução por vez). Digite `/tables` para conferir.
 2. **Database ID:** na página do banco (aba Overview) copie o "Database ID".
 3. **GitHub:** no repositório, Add file > Upload files. Envie `worker.js`, `wrangler.jsonc`

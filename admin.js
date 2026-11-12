@@ -1,32 +1,29 @@
-// Painel da dona: ver agendamentos e cancelar (o horário volta a ficar livre no site).
+// Painel do barbeiro: ver a agenda, marcar horário para um cliente e cancelar (o horário volta a ficar livre no site).
 const $ = (id) => document.getElementById(id);
 const NOMES_DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
-const CHAVE = "olonan_admin_senha";
+const CHAVE = "olonan_admin_token";
+const ALTURA = 56;     // altura (px) de cada meia hora na agenda
+const INTERVALO = 30;  // de quanto em quanto tempo aparecem horários (igual ao app.js)
 
-// Horário de funcionamento: mantenha igual ao `expediente` do app.js
-const EXPEDIENTE = {
-  2: { abre: "08:00", fecha: "19:00" },
-  3: { abre: "08:00", fecha: "19:00" },
-  4: { abre: "08:00", fecha: "19:00" },
-  5: { abre: "08:00", fecha: "19:00" },
-  6: { abre: "08:00", fecha: "15:00" }
-};
-const ALTURA = 56; // altura (px) de cada meia hora na agenda
-
-const estado = { lista: [], filtro: "todos", senha: "", dia: "", aba: "dia", aberto: null };
+// serviços e horário de funcionamento vêm do servidor (estado.config), para ficarem sempre iguais ao do site
+const estado = { lista: [], filtro: "todos", token: "", dia: "", aba: "dia", aberto: null, config: null, novaHora: null };
+const expediente = () => (estado.config ? estado.config.expediente : {});
 
 // ---------- utilidades ----------
-const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const somarDias = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const dataLocal = (s) => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d); };
 const paraMin = (h) => { const [a, b] = h.split(":").map(Number); return a * 60 + b; };
 const desdeData = () => iso(somarDias(new Date(), -7)); // busca desde 7 dias atrás, para poder ver dias recentes
 const paraHHMM = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 const formatarData = (s) => NOMES_DIAS[dataLocal(s).getDay()] + ", " + dataLocal(s).toLocaleDateString("pt-BR");
+const textoDuracao = (min) => { const h = Math.floor(min / 60), m = min % 60; return !h ? min + " min" : h + "h" + (m ? String(m).padStart(2, "0") : ""); };
 // nomes vêm do que o cliente digitou: sempre escapar antes de colocar na tela
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const lerSenha = () => { try { return sessionStorage.getItem(CHAVE) || ""; } catch { return ""; } };
-const gravarSenha = (v) => { try { v ? sessionStorage.setItem(CHAVE, v) : sessionStorage.removeItem(CHAVE); } catch {} };
+const lerToken = () => { try { return sessionStorage.getItem(CHAVE) || ""; } catch { return ""; } };
+const gravarToken = (v) => { try { v ? sessionStorage.setItem(CHAVE, v) : sessionStorage.removeItem(CHAVE); } catch {} };
+// "usuário:senha" em base64 (aceita acentos)
+const codificar = (usuario, senha) => btoa(String.fromCharCode(...new TextEncoder().encode(usuario.trim() + ":" + senha)));
 
 estado.dia = iso(new Date());
 
@@ -34,13 +31,28 @@ function foneWhats(tel) {
   const n = String(tel).replace(/\D/g, "");
   return n.length <= 11 ? "55" + n : n;
 }
+function fmtFone(tel) {
+  const n = String(tel).replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  if (n.length === 11) return `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`;
+  if (n.length === 10) return `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}`;
+  return String(tel);
+}
+function mascararTelefone(v) {
+  const n = v.replace(/\D/g, "").slice(0, 11);
+  if (n.length <= 2) return n;
+  if (n.length <= 6) return "(" + n.slice(0, 2) + ") " + n.slice(2);
+  if (n.length <= 10) return "(" + n.slice(0, 2) + ") " + n.slice(2, 6) + "-" + n.slice(6);
+  return "(" + n.slice(0, 2) + ") " + n.slice(2, 7) + "-" + n.slice(7);
+}
 
-async function api(metodo, caminho) {
+async function api(metodo, caminho, corpo) {
   try {
-    const r = await fetch(caminho, { method: metodo, headers: { Authorization: "Bearer " + estado.senha } });
-    let corpo = null;
-    try { corpo = await r.json(); } catch {}
-    return { status: r.status, corpo };
+    const headers = { Authorization: "Basic " + estado.token };
+    if (corpo) headers["Content-Type"] = "application/json";
+    const r = await fetch(caminho, { method: metodo, headers, body: corpo ? JSON.stringify(corpo) : undefined });
+    let json = null;
+    try { json = await r.json(); } catch {}
+    return { status: r.status, corpo: json };
   } catch {
     return { status: 0, corpo: null };
   }
@@ -48,7 +60,7 @@ async function api(metodo, caminho) {
 
 function mensagemErro(res) {
   if (res.status === 0) return "Sem conexão com o servidor. Verifique a internet e tente de novo.";
-  if (res.status === 401) return "Senha incorreta.";
+  if (res.status === 401) return "Usuário ou senha incorretos.";
   if (res.status === 404 && !(res.corpo && res.corpo.erro)) return "O painel só funciona no site publicado na Cloudflare, não abrindo o arquivo no computador.";
   return (res.corpo && res.corpo.erro) || "Algo deu errado. Tente de novo.";
 }
@@ -63,7 +75,7 @@ function avisar(html, ms = 7000) {
   timerToast = setTimeout(() => t.classList.remove("mostrar"), ms);
 }
 
-// ---------- agenda ----------
+// ---------- lista ----------
 function filtrar() {
   const hoje = iso(new Date());
   const lim = new Date(); lim.setDate(lim.getDate() + 6);
@@ -96,7 +108,7 @@ function desenharLista() {
       const fim = paraHHMM(paraMin(a.hora) + a.duracao);
       return `<article class="cartao" data-id="${a.id}">` +
         `<div class="hora-grande">${esc(a.hora)}<small>até ${fim}</small></div>` +
-        `<div><div class="quem">${esc(a.nome)}</div><div class="oque">${esc(a.servico)} · ${esc(a.telefone)}</div></div>` +
+        `<div><div class="quem">${esc(a.nome)}</div><div class="oque">${esc(a.servico)} · ${esc(fmtFone(a.telefone))}</div></div>` +
         `<div class="acoes">` +
         `<a class="btn btn-pequeno btn-contorno" target="_blank" rel="noopener" href="https://wa.me/${foneWhats(a.telefone)}">Chamar no WhatsApp</a>` +
         `<button type="button" class="btn btn-pequeno btn-perigo" data-cancelar="${a.id}">Cancelar horário</button>` +
@@ -105,16 +117,27 @@ function desenharLista() {
   ).join("");
 }
 
+async function carregarDados() {
+  const [c, l] = await Promise.all([
+    api("GET", "/api/admin/config"),
+    api("GET", "/api/admin/agendamentos?de=" + desdeData())
+  ]);
+  if (c.status !== 200 || !c.corpo || !c.corpo.expediente) return { ok: false, res: c };
+  if (l.status !== 200 || !Array.isArray(l.corpo)) return { ok: false, res: l };
+  estado.config = c.corpo;
+  estado.lista = l.corpo;
+  return { ok: true };
+}
+
 async function carregar() {
   $("erro-painel").hidden = true;
-  const res = await api("GET", "/api/admin/agendamentos?de=" + desdeData());
-  if (res.status === 401) { sair("Senha incorreta ou expirada. Entre novamente."); return false; }
-  if (res.status !== 200 || !Array.isArray(res.corpo)) {
-    $("erro-painel").textContent = mensagemErro(res);
+  const r = await carregarDados();
+  if (!r.ok) {
+    if (r.res.status === 401) { sair("Sessão expirada. Entre novamente."); return false; }
+    $("erro-painel").textContent = mensagemErro(r.res);
     $("erro-painel").hidden = false;
     return false;
   }
-  estado.lista = res.corpo;
   desenhar();
   return true;
 }
@@ -140,6 +163,7 @@ async function cancelar(id) {
 function desenharDia() {
   const d = estado.dia;
   const hojeIso = iso(new Date());
+  const exps = expediente();
   $("dia-data").value = d;
   $("dia-titulo").innerHTML = rotuloDia(d);
 
@@ -149,7 +173,7 @@ function desenharDia() {
   let chips = "";
   for (let i = 0; i < 14; i++) {
     const dt = somarDias(new Date(), i), di = iso(dt), n = contagem[di] || 0;
-    chips += `<button type="button" class="chip${di === d ? " ativo" : ""}${EXPEDIENTE[dt.getDay()] ? "" : " fechado"}" data-dia="${di}">` +
+    chips += `<button type="button" class="chip${di === d ? " ativo" : ""}${exps[dt.getDay()] ? "" : " fechado"}" data-dia="${di}">` +
       `<small>${NOMES_DIAS[dt.getDay()].slice(0, 3)}</small><b>${dt.getDate()}</b><span class="conta${n ? "" : " zero"}">${n}</span></button>`;
   }
   $("tira").innerHTML = chips;
@@ -157,7 +181,7 @@ function desenharDia() {
   if (ativo) $("tira").scrollLeft = Math.max(0, ativo.offsetLeft - 120);
 
   const itens = estado.lista.filter((a) => a.data === d).sort((a, b) => a.hora.localeCompare(b.hora));
-  const exp = EXPEDIENTE[dataLocal(d).getDay()];
+  const exp = exps[dataLocal(d).getDay()];
   const caixa = $("tempo-caixa");
   $("dia-resumo").textContent = !exp && !itens.length ? "" :
     (itens.length ? itens.length + (itens.length === 1 ? " agendamento" : " agendamentos") + " neste dia. Toque em um horário para ver os detalhes."
@@ -178,7 +202,8 @@ function desenharDia() {
   itens.forEach((a) => {
     const topo = (paraMin(a.hora) - ini) / 30 * ALTURA + 2, alto = a.duracao / 30 * ALTURA - 4;
     html += `<button type="button" class="bloco" data-id="${a.id}" style="top:${topo}px;height:${alto}px">` +
-      `<b>${esc(a.hora)} · ${esc(a.nome)}</b><span>${esc(a.servico)} · até ${paraHHMM(paraMin(a.hora) + a.duracao)}</span></button>`;
+      `<b>${esc(a.hora)} · ${esc(a.nome)}</b><span>${esc(a.servico)} · ${esc(fmtFone(a.telefone))}</span>` +
+      (a.duracao >= 60 ? `<span>até ${paraHHMM(paraMin(a.hora) + a.duracao)}</span>` : "") + `</button>`;
   });
   if (d === hojeIso) {
     const agora = new Date(), m = agora.getHours() * 60 + agora.getMinutes();
@@ -196,14 +221,103 @@ function irParaDia(di) {
 function abrirDetalhe(id) {
   const a = estado.lista.find((x) => x.id === id);
   if (!a) return;
+  fecharNovo();
   estado.aberto = id;
   $("d-quando").textContent = formatarData(a.data) + " · " + a.hora + " às " + paraHHMM(paraMin(a.hora) + a.duracao);
   $("d-nome").textContent = a.nome;
-  $("d-info").textContent = a.servico + " · " + a.telefone;
+  $("d-info").textContent = a.servico + " · " + fmtFone(a.telefone);
   $("d-whats").href = "https://wa.me/" + foneWhats(a.telefone);
   $("detalhe").hidden = false;
 }
 function fecharDetalhe() { estado.aberto = null; $("detalhe").hidden = true; }
+
+// ---------- marcar para um cliente ----------
+function servicoNovo() { return estado.config.servicos.find((x) => x.id === $("n-servico").value); }
+
+function abrirNovo() {
+  if (!estado.config) { avisar("<strong>Os dados ainda não carregaram.</strong>Toque em Atualizar e tente de novo."); return; }
+  fecharDetalhe();
+  const sel = $("n-servico");
+  if (!sel.options.length) {
+    sel.innerHTML = estado.config.servicos.map((x) => `<option value="${esc(x.id)}">${esc(x.nome)} · ${textoDuracao(x.min)}</option>`).join("");
+  }
+  const hoje = iso(new Date());
+  $("n-nome").value = ""; $("n-fone").value = "";
+  $("n-data").value = estado.dia >= hoje ? estado.dia : hoje;
+  $("n-erro").hidden = true;
+  $("n-cabecalho").hidden = false; $("n-form").hidden = false; $("n-ok").hidden = true;
+  $("novo").hidden = false;
+  atualizarHorariosNovo();
+}
+function fecharNovo() { $("novo").hidden = true; }
+
+async function atualizarHorariosNovo() {
+  const data = $("n-data").value, caixa = $("n-horarios");
+  estado.novaHora = null;
+  if (!data) { caixa.innerHTML = '<p class="aviso">Escolha o dia.</p>'; return; }
+  const exp = expediente()[dataLocal(data).getDay()];
+  if (!exp) { caixa.innerHTML = '<p class="aviso">A barbearia não atende neste dia.</p>'; return; }
+  caixa.innerHTML = '<p class="aviso">Carregando horários...</p>';
+  let ocupados = null;
+  try { const r = await fetch("/api/agendamentos?data=" + data); if (r.ok) ocupados = await r.json(); } catch {}
+  if (!Array.isArray(ocupados)) { caixa.innerHTML = '<p class="aviso-erro">Não foi possível carregar os horários. Tente de novo.</p>'; return; }
+  if ($("n-data").value !== data) return; // a data mudou enquanto carregava
+  const dur = servicoNovo().min, botoes = [];
+  for (let t = paraMin(exp.abre); t + dur <= paraMin(exp.fecha); t += INTERVALO) {
+    const livre = !ocupados.some((o) => t < paraMin(o.hora) + o.duracao && t + dur > paraMin(o.hora));
+    botoes.push(`<button type="button" class="hora" style="--i:${botoes.length}" data-hora="${paraHHMM(t)}" ${livre ? "" : "disabled"}>${paraHHMM(t)}</button>`);
+  }
+  caixa.innerHTML = botoes.join("") || '<p class="aviso">Sem horários para esse serviço neste dia.</p>';
+}
+
+function mensagemConfirmacao(a) {
+  return `Olá, ${a.nome}! Seu horário na Olonan Barbearia está confirmado: ${a.servico}, ${formatarData(a.data)} às ${a.hora}. ` +
+    `Se precisar remarcar ou cancelar, é só responder esta mensagem. Até lá!`;
+}
+
+async function marcarNovo(e) {
+  e.preventDefault();
+  const erro = (t) => { $("n-erro").textContent = t; $("n-erro").hidden = !t; };
+  erro("");
+  const nome = $("n-nome").value.trim(), telefone = $("n-fone").value.replace(/\D/g, "");
+  const serv = servicoNovo(), data = $("n-data").value, hora = estado.novaHora;
+  if (nome.length < 2) return erro("Digite o nome do cliente.");
+  if (telefone.length < 10) return erro("Digite o WhatsApp do cliente, com DDD.");
+  if (!data) return erro("Escolha o dia.");
+  if (!hora) return erro("Escolha um horário.");
+
+  // abre a aba do WhatsApp já no toque (os navegadores bloqueiam abrir depois de esperar o servidor)
+  const avisarCliente = $("n-avisar").checked;
+  let aba = null;
+  if (avisarCliente) { try { aba = window.open("", "_blank"); } catch {} }
+
+  $("n-enviar").disabled = true; $("n-enviar").textContent = "Marcando...";
+  const res = await api("POST", "/api/admin/agendamentos", { nome, telefone, servico: serv.id, data, hora });
+  $("n-enviar").disabled = false; $("n-enviar").textContent = "Marcar horário";
+
+  if (res.status === 401) { if (aba) aba.close(); fecharNovo(); sair("Sessão expirada. Entre novamente."); return; }
+  if (res.status !== 201) {
+    if (aba) { try { aba.close(); } catch {} }
+    erro(res.status === 409 ? "Esse horário acabou de ser ocupado. Escolha outro." : mensagemErro(res));
+    atualizarHorariosNovo();
+    return;
+  }
+
+  const a = { nome, telefone, servico: serv.nome, data, hora };
+  const link = "https://wa.me/" + foneWhats(telefone) + "?text=" + encodeURIComponent(mensagemConfirmacao(a));
+  let abriu = false;
+  if (aba) { try { aba.opener = null; aba.location.href = link; abriu = true; } catch { try { aba.close(); } catch {} } }
+
+  $("n-whats").href = link;
+  $("n-resumo").textContent = `${nome} · ${serv.nome} · ${formatarData(data)} às ${hora}`;
+  $("n-aviso-wa").textContent = abriu
+    ? "O WhatsApp abriu com a mensagem pronta para o cliente. É só tocar em enviar."
+    : (avisarCliente ? "Toque no botão abaixo para enviar a mensagem ao cliente no WhatsApp." : "Nenhuma mensagem foi enviada. Se quiser avisar o cliente, use o botão abaixo.");
+  $("n-cabecalho").hidden = true; $("n-form").hidden = true; $("n-ok").hidden = false;
+
+  estado.dia = data;
+  await carregar();
+}
 
 // ---------- entrar e sair ----------
 function mostrarPainel() {
@@ -211,9 +325,10 @@ function mostrarPainel() {
   $("painel").hidden = false;
 }
 function sair(mensagem) {
-  gravarSenha("");
-  estado.senha = "";
-  estado.lista = [];
+  gravarToken("");
+  estado.token = ""; estado.lista = []; estado.config = null;
+  fecharDetalhe(); fecharNovo();
+  $("n-servico").innerHTML = "";
   $("painel").hidden = true;
   $("login").hidden = false;
   $("senha").value = "";
@@ -223,26 +338,33 @@ function sair(mensagem) {
 
 $("login").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const senha = $("senha").value;
-  $("erro-login").hidden = true;
-  if (!senha) { $("erro-login").textContent = "Digite a senha."; $("erro-login").hidden = false; return; }
+  const usuario = $("usuario").value, senha = $("senha").value;
+  const aviso = (t) => { $("erro-login").textContent = t; $("erro-login").hidden = !t; };
+  aviso("");
+  if (!usuario.trim() || !senha) return aviso("Digite o usuário e a senha.");
   $("entrar").disabled = true; $("entrar").textContent = "Entrando...";
-  estado.senha = senha;
-  const res = await api("GET", "/api/admin/agendamentos?de=" + desdeData());
+  estado.token = codificar(usuario, senha);
+  const r = await carregarDados();
   $("entrar").disabled = false; $("entrar").textContent = "Entrar";
-  if (res.status !== 200 || !Array.isArray(res.corpo)) {
-    estado.senha = "";
-    $("erro-login").textContent = mensagemErro(res);
-    $("erro-login").hidden = false;
-    return;
-  }
-  gravarSenha(senha);
-  estado.lista = res.corpo;
+  if (!r.ok) { estado.token = ""; return aviso(mensagemErro(r.res)); }
+  gravarToken(estado.token);
   mostrarPainel();
   desenhar();
 });
 
 $("sair").addEventListener("click", () => sair(""));
+$("atualizar").addEventListener("click", carregar);
+document.querySelector(".adm-barra").addEventListener("click", (e) => {
+  const f = e.target.closest(".filtro[data-f]");
+  if (!f) return;
+  document.querySelectorAll(".filtro[data-f]").forEach((x) => x.classList.toggle("ativo", x === f));
+  estado.filtro = f.dataset.f;
+  desenharLista();
+});
+$("lista").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cancelar]");
+  if (b) cancelar(Number(b.dataset.cancelar));
+});
 
 // abas, navegação entre dias, detalhe
 document.querySelector(".abas").addEventListener("click", (e) => {
@@ -261,26 +383,31 @@ $("tira").addEventListener("click", (e) => { const c = e.target.closest(".chip[d
 $("tempo-caixa").addEventListener("click", (e) => { const b = e.target.closest(".bloco[data-id]"); if (b) abrirDetalhe(Number(b.dataset.id)); });
 $("detalhe-fechar").addEventListener("click", fecharDetalhe);
 $("d-cancelar").addEventListener("click", () => { if (estado.aberto) cancelar(estado.aberto); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharDetalhe(); });
-$("atualizar").addEventListener("click", carregar);
-document.querySelector(".adm-barra").addEventListener("click", (e) => {
-  const f = e.target.closest(".filtro[data-f]");
-  if (!f) return;
-  document.querySelectorAll(".filtro[data-f]").forEach((x) => x.classList.toggle("ativo", x === f));
-  estado.filtro = f.dataset.f;
-  desenhar();
+
+// marcar para um cliente
+$("abrir-novo").addEventListener("click", abrirNovo);
+$("novo-fechar").addEventListener("click", fecharNovo);
+$("n-fechar2").addEventListener("click", fecharNovo);
+$("n-outro").addEventListener("click", abrirNovo);
+$("n-servico").addEventListener("change", atualizarHorariosNovo);
+$("n-data").addEventListener("change", atualizarHorariosNovo);
+$("n-fone").addEventListener("input", (e) => { e.target.value = mascararTelefone(e.target.value); });
+$("n-horarios").addEventListener("click", (e) => {
+  const b = e.target.closest(".hora");
+  if (!b || b.disabled) return;
+  document.querySelectorAll("#n-horarios .hora.ativo").forEach((x) => x.classList.remove("ativo"));
+  b.classList.add("ativo");
+  estado.novaHora = b.dataset.hora;
+  $("n-erro").hidden = true;
 });
-$("lista").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-cancelar]");
-  if (b) cancelar(Number(b.dataset.cancelar));
-});
+$("n-form").addEventListener("submit", marcarNovo);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { fecharDetalhe(); fecharNovo(); } });
 
 // se já entrou nesta aba, não pede a senha de novo
 (async () => {
-  const guardada = lerSenha();
-  if (!guardada) return;
-  estado.senha = guardada;
+  const guardado = lerToken();
+  if (!guardado) return;
+  estado.token = guardado;
   mostrarPainel();
-  const ok = await carregar();
-  if (!ok && estado.senha) { /* erro já mostrado no painel */ }
+  await carregar();
 })();
