@@ -50,8 +50,8 @@
     .aba { padding: 9px 20px; border-radius: 999px; border: 0; cursor: pointer; background: transparent; color: var(--texto); font: 600 .9rem "Inter", sans-serif; transition: background .2s, color .2s; }
     .aba.ativo { background: var(--destaque); color: var(--sobre-destaque); }
     .dia-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .dia-nav .seta { width: 42px; height: 42px; flex: none; border-radius: 50%; cursor: pointer; background: transparent; color: var(--texto); border: 1px solid var(--borda); font-size: 1.2rem; transition: border-color .2s, background .2s; }
-    .dia-nav .seta:hover { border-color: var(--destaque); background: rgba(255,255,255,.07); }
+    .seta { width: 42px; height: 42px; flex: none; border-radius: 50%; cursor: pointer; background: transparent; color: var(--texto); border: 1px solid var(--borda); font-size: 1.2rem; transition: border-color .2s, background .2s; }
+    .seta:hover { border-color: var(--destaque); background: rgba(255,255,255,.07); }
     .dia-nav .titulo { flex: 1; text-align: center; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 1.35rem; text-transform: capitalize; line-height: 1.1; }
     .dia-nav .titulo small { display: block; font: 400 .8rem "Inter", sans-serif; color: var(--suave); text-transform: none; margin-top: 2px; }
     .dia-nav input[type="date"] { width: auto; padding: 9px 10px; font-size: .85rem; }
@@ -103,6 +103,27 @@
     .novo-form label { display: block; font-weight: 600; margin-bottom: 6px; }
     .novo-form .check { display: flex; align-items: center; gap: 10px; font-weight: 500; margin: 0; cursor: pointer; }
     .novo-form .check input { width: 20px; height: 20px; padding: 0; flex: none; accent-color: var(--destaque); }
+    .bloco.curto { min-height: 44px; padding: 4px 12px; }
+    .bloco.curto b { font-size: .85rem; line-height: 1.25; }
+    .bloco.curto span { font-size: .72rem; line-height: 1.25; }
+    .cal-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .cal-nav .titulo { flex: 1; text-align: center; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 1.5rem; text-transform: capitalize; line-height: 1.1; }
+    .cal-nav .filtro { flex: none; }
+    .cal-sem, .cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-sem { margin-bottom: 6px; text-align: center; font-size: .7rem; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
+    .cal-dia {
+      aspect-ratio: 1 / 1.1; min-width: 0; padding: 0; border-radius: 12px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      background: rgba(246,239,232, calc(.03 + var(--n, 0) * .26)); color: var(--texto);
+      border: 1px solid var(--borda); font-family: "Inter", sans-serif;
+      transition: border-color .2s, transform .2s var(--curva);
+    }
+    .cal-dia:hover { border-color: var(--destaque); transform: translateY(-2px); }
+    .cal-dia b { font: 700 1.2rem "Cormorant Garamond", Georgia, serif; line-height: 1; }
+    .cal-dia .conta { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--destaque); color: var(--sobre-destaque); font-size: .68rem; font-weight: 700; }
+    .cal-dia.fechado { opacity: .4; }
+    .cal-dia.hoje { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); }
+    .cal-vazio { visibility: hidden; }
     .toast {
       position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
       width: min(92vw, 420px); padding: 14px 16px; border-radius: 12px; background: var(--destaque); color: var(--sobre-destaque);
@@ -145,6 +166,7 @@
       <button type="button" class="btn btn-novo" id="abrir-novo">+ Marcar para um cliente</button>
       <div class="abas" role="tablist">
         <button type="button" class="aba ativo" data-aba="dia" role="tab">Por dia</button>
+        <button type="button" class="aba" data-aba="calendario" role="tab">Calendário</button>
         <button type="button" class="aba" data-aba="lista" role="tab">Lista</button>
       </div>
       <p class="aviso-erro" id="erro-painel" role="alert" hidden></p>
@@ -160,6 +182,19 @@
         <div class="tira" id="tira"></div>
         <p class="dia-resumo" id="dia-resumo"></p>
         <div id="tempo-caixa"></div>
+      </div>
+
+      <!-- calendário do mês -->
+      <div id="vista-calendario" hidden>
+        <div class="cal-nav">
+          <button type="button" class="seta" id="cal-ant" aria-label="Mês anterior">‹</button>
+          <div class="titulo" id="cal-titulo"></div>
+          <button type="button" class="seta" id="cal-prox" aria-label="Próximo mês">›</button>
+          <button type="button" class="filtro" id="cal-hoje">Hoje</button>
+        </div>
+        <div class="cal-sem"><span>dom</span><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span></div>
+        <div class="cal-grade" id="cal-grade"></div>
+        <p class="dia-resumo" id="cal-resumo" style="margin-top:14px"></p>
       </div>
 
       <!-- lista de todos os agendamentos -->

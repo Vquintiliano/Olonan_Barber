@@ -22,15 +22,15 @@ const CONFIG = {
   servicos: [
     { id: "cabelo",                nome: "Cabelo",                              preco: 50,  min: 30 },
     { id: "barba",                 nome: "Barba",                               preco: 45,  min: 30 },
-    { id: "cabelo-barba",          nome: "Cabelo + barba",                      preco: 85,  min: 60 },
+    { id: "cabelo-barba",          nome: "Cabelo + barba",                      preco: 85,  min: 50 },
     { id: "cabelo-barba-sobr",     nome: "Cabelo + barba + sobrancelha",        preco: 90,  min: 60 },
-    { id: "selagem",               nome: "Selagem",                             preco: 100, min: 90,  aPartir: true },
-    { id: "sobrancelha",           nome: "Sobrancelha",                         preco: 20,  min: 30 },
+    { id: "selagem",               nome: "Selagem",                             preco: 100, min: 60,  aPartir: true },
+    { id: "sobrancelha",           nome: "Sobrancelha",                         preco: 20,  min: 10 },
     { id: "acabamento",            nome: "Acabamento do cabelo",                preco: 20,  min: 30 },
-    { id: "depilacao-nasal",       nome: "Depilação nasal",                     preco: 25,  min: 30 },
-    { id: "depilacao-auricular",   nome: "Depilação auricular",                 preco: 20,  min: 30 },
-    { id: "cabelo-selagem",        nome: "Corte de cabelo + selagem",           preco: 140, min: 120, aPartir: true },
-    { id: "cabelo-barba-selagem",  nome: "Corte de cabelo + barba + selagem",   preco: 185, min: 150, aPartir: true },
+    { id: "depilacao-nasal",       nome: "Depilação nasal",                     preco: 25,  min: 20 },
+    { id: "depilacao-auricular",   nome: "Depilação auricular",                 preco: 20,  min: 20 },
+    { id: "cabelo-selagem",        nome: "Corte de cabelo + selagem",           preco: 140, min: 90, aPartir: true },
+    { id: "cabelo-barba-selagem",  nome: "Corte de cabelo + barba + selagem",   preco: 185, min: 110, aPartir: true },
     { id: "pigmentacao-cabelo",    nome: "Pigmentação de cabelo",               preco: 30,  min: 30 },
     { id: "pigmentacao-barba",     nome: "Pigmentação de barba",                preco: 35,  min: 30 }
   ]

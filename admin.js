@@ -6,7 +6,7 @@ const ALTURA = 56;     // altura (px) de cada meia hora na agenda
 const INTERVALO = 30;  // de quanto em quanto tempo aparecem horários (igual ao app.js)
 
 // serviços e horário de funcionamento vêm do servidor (estado.config), para ficarem sempre iguais ao do site
-const estado = { lista: [], filtro: "todos", token: "", dia: "", aba: "dia", aberto: null, config: null, novaHora: null };
+const estado = { lista: [], filtro: "todos", token: "", dia: "", aba: "dia", aberto: null, config: null, novaHora: null, mes: { ano: 0, mes: 0 } };
 const expediente = () => (estado.config ? estado.config.expediente : {});
 
 // ---------- utilidades ----------
@@ -26,6 +26,7 @@ const gravarToken = (v) => { try { v ? sessionStorage.setItem(CHAVE, v) : sessio
 const codificar = (usuario, senha) => btoa(String.fromCharCode(...new TextEncoder().encode(usuario.trim() + ":" + senha)));
 
 estado.dia = iso(new Date());
+{ const h = new Date(); estado.mes = { ano: h.getFullYear(), mes: h.getMonth() }; }
 
 function foneWhats(tel) {
   const n = String(tel).replace(/\D/g, "");
@@ -91,7 +92,7 @@ function rotuloDia(dataIso) {
   return `${esc(formatarData(dataIso))}${extra ? `<small>${extra}</small>` : ""}`;
 }
 
-function desenhar() { desenharDia(); desenharLista(); }
+function desenhar() { desenharDia(); desenharCalendario(); desenharLista(); }
 
 function desenharLista() {
   const itens = filtrar();
@@ -100,6 +101,7 @@ function desenharLista() {
     $("lista").innerHTML = '<p class="vazio">Nenhum agendamento neste período.</p>';
     return;
   }
+  itens.sort((x, y) => (x.data + x.hora).localeCompare(y.data + y.hora));
   const grupos = {};
   itens.forEach((a) => (grupos[a.data] = grupos[a.data] || []).push(a));
   $("lista").innerHTML = Object.keys(grupos).sort().map((d) =>
@@ -117,6 +119,19 @@ function desenharLista() {
   ).join("");
 }
 
+// troca, na lista em memória, tudo o que está entre `de` e `ate` pelos dados novos
+function mesclarPeriodo(de, ate, novos) {
+  estado.lista = estado.lista.filter((a) => a.data < de || a.data > ate).concat(novos);
+}
+
+async function carregarPeriodo(de, ate) {
+  const res = await api("GET", `/api/admin/agendamentos?de=${de}&ate=${ate}`);
+  if (res.status === 401) { sair("Sessão expirada. Entre novamente."); return false; }
+  if (res.status !== 200 || !Array.isArray(res.corpo)) return false;
+  mesclarPeriodo(de, ate, res.corpo);
+  return true;
+}
+
 async function carregarDados() {
   const [c, l] = await Promise.all([
     api("GET", "/api/admin/config"),
@@ -125,7 +140,7 @@ async function carregarDados() {
   if (c.status !== 200 || !c.corpo || !c.corpo.expediente) return { ok: false, res: c };
   if (l.status !== 200 || !Array.isArray(l.corpo)) return { ok: false, res: l };
   estado.config = c.corpo;
-  estado.lista = l.corpo;
+  mesclarPeriodo(desdeData(), "9999-12-31", l.corpo);
   return { ok: true };
 }
 
@@ -201,7 +216,7 @@ function desenharDia() {
   }
   itens.forEach((a) => {
     const topo = (paraMin(a.hora) - ini) / 30 * ALTURA + 2, alto = a.duracao / 30 * ALTURA - 4;
-    html += `<button type="button" class="bloco" data-id="${a.id}" style="top:${topo}px;height:${alto}px">` +
+    html += `<button type="button" class="bloco${a.duracao < 30 ? " curto" : ""}" data-id="${a.id}" style="top:${topo}px;height:${alto}px">` +
       `<b>${esc(a.hora)} · ${esc(a.nome)}</b><span>${esc(a.servico)} · ${esc(fmtFone(a.telefone))}</span>` +
       (a.duracao >= 60 ? `<span>até ${paraHHMM(paraMin(a.hora) + a.duracao)}</span>` : "") + `</button>`;
   });
@@ -212,10 +227,12 @@ function desenharDia() {
   caixa.innerHTML = html + "</div>";
 }
 
-function irParaDia(di) {
+async function irParaDia(di) {
   estado.dia = di;
   fecharDetalhe();
   desenharDia();
+  // dias antigos não vêm na carga inicial: busca só esse dia
+  if (di < desdeData() && await carregarPeriodo(di, di) && estado.dia === di) desenharDia();
 }
 
 function abrirDetalhe(id) {
@@ -230,6 +247,58 @@ function abrirDetalhe(id) {
   $("detalhe").hidden = false;
 }
 function fecharDetalhe() { estado.aberto = null; $("detalhe").hidden = true; }
+
+// ---------- calendário do mês ----------
+function desenharCalendario() {
+  const { ano, mes } = estado.mes;
+  const primeiro = new Date(ano, mes, 1), ultimo = new Date(ano, mes + 1, 0).getDate();
+  const ini = iso(primeiro), fim = iso(new Date(ano, mes, ultimo)), hojeIso = iso(new Date());
+  const exps = expediente();
+  const contagem = {}; let total = 0;
+  estado.lista.filter((a) => a.data >= ini && a.data <= fim).forEach((a) => { contagem[a.data] = (contagem[a.data] || 0) + 1; total++; });
+  const maximo = Math.max(6, ...Object.values(contagem));
+
+  $("cal-titulo").textContent = primeiro.toLocaleDateString("pt-BR", { month: "long" }) + " " + primeiro.getFullYear();
+  let html = "";
+  for (let i = 0; i < primeiro.getDay(); i++) html += '<div class="cal-dia cal-vazio"></div>';
+  for (let d = 1; d <= ultimo; d++) {
+    const dt = new Date(ano, mes, d), di = iso(dt), n = contagem[di] || 0;
+    html += `<button type="button" class="cal-dia${exps[dt.getDay()] ? "" : " fechado"}${di === hojeIso ? " hoje" : ""}" data-dia="${di}" ` +
+      `style="--n:${(n / maximo).toFixed(2)}" aria-label="${esc(formatarData(di))}: ${n} agendamento${n === 1 ? "" : "s"}">` +
+      `<b>${d}</b>${n ? `<span class="conta">${n}</span>` : ""}</button>`;
+  }
+  $("cal-grade").innerHTML = html;
+  $("cal-resumo").textContent = (total ? total + (total === 1 ? " agendamento" : " agendamentos") + " neste mês. " : "Nenhum agendamento neste mês. ") +
+    "Toque em um dia para ver a agenda dele.";
+}
+
+async function carregarMes() {
+  const { ano, mes } = estado.mes;
+  const de = iso(new Date(ano, mes, 1)), ate = iso(new Date(ano, mes + 1, 0));
+  if (await carregarPeriodo(de, ate) && estado.mes.ano === ano && estado.mes.mes === mes) desenharCalendario();
+}
+
+function mudarMes(delta) {
+  const d = new Date(estado.mes.ano, estado.mes.mes + delta, 1);
+  estado.mes = { ano: d.getFullYear(), mes: d.getMonth() };
+  desenharCalendario();
+  carregarMes();
+}
+
+function mostrarAba(nome) {
+  estado.aba = nome;
+  document.querySelectorAll(".aba").forEach((x) => x.classList.toggle("ativo", x.dataset.aba === nome));
+  $("vista-dia").hidden = nome !== "dia";
+  $("vista-calendario").hidden = nome !== "calendario";
+  $("vista-lista").hidden = nome !== "lista";
+  fecharDetalhe();
+  if (nome === "calendario") {
+    const h = new Date(estado.dia + "T12:00:00");
+    estado.mes = { ano: h.getFullYear(), mes: h.getMonth() }; // abre no mês do dia que estava na agenda
+    desenharCalendario();
+    carregarMes();
+  }
+}
 
 // ---------- marcar para um cliente ----------
 function servicoNovo() { return estado.config.servicos.find((x) => x.id === $("n-servico").value); }
@@ -369,12 +438,7 @@ $("lista").addEventListener("click", (e) => {
 // abas, navegação entre dias, detalhe
 document.querySelector(".abas").addEventListener("click", (e) => {
   const b = e.target.closest(".aba[data-aba]");
-  if (!b) return;
-  estado.aba = b.dataset.aba;
-  document.querySelectorAll(".aba").forEach((x) => x.classList.toggle("ativo", x === b));
-  $("vista-dia").hidden = estado.aba !== "dia";
-  $("vista-lista").hidden = estado.aba !== "lista";
-  fecharDetalhe();
+  if (b) mostrarAba(b.dataset.aba);
 });
 $("dia-ant").addEventListener("click", () => irParaDia(iso(somarDias(dataLocal(estado.dia), -1))));
 $("dia-prox").addEventListener("click", () => irParaDia(iso(somarDias(dataLocal(estado.dia), 1))));
@@ -383,6 +447,18 @@ $("tira").addEventListener("click", (e) => { const c = e.target.closest(".chip[d
 $("tempo-caixa").addEventListener("click", (e) => { const b = e.target.closest(".bloco[data-id]"); if (b) abrirDetalhe(Number(b.dataset.id)); });
 $("detalhe-fechar").addEventListener("click", fecharDetalhe);
 $("d-cancelar").addEventListener("click", () => { if (estado.aberto) cancelar(estado.aberto); });
+
+// calendário
+$("cal-ant").addEventListener("click", () => mudarMes(-1));
+$("cal-prox").addEventListener("click", () => mudarMes(1));
+$("cal-hoje").addEventListener("click", () => { const h = new Date(); estado.mes = { ano: h.getFullYear(), mes: h.getMonth() }; desenharCalendario(); carregarMes(); });
+$("cal-grade").addEventListener("click", (e) => {
+  const c = e.target.closest(".cal-dia[data-dia]");
+  if (!c) return;
+  estado.dia = c.dataset.dia;
+  mostrarAba("dia");
+  irParaDia(c.dataset.dia);
+});
 
 // marcar para um cliente
 $("abrir-novo").addEventListener("click", abrirNovo);

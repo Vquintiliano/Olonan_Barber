@@ -7,15 +7,15 @@
 const SERVICOS = {
   "cabelo": { nome: "Cabelo", min: 30 },
   "barba": { nome: "Barba", min: 30 },
-  "cabelo-barba": { nome: "Cabelo + barba", min: 60 },
+  "cabelo-barba": { nome: "Cabelo + barba", min: 50 },
   "cabelo-barba-sobr": { nome: "Cabelo + barba + sobrancelha", min: 60 },
-  "selagem": { nome: "Selagem", min: 90 },
-  "sobrancelha": { nome: "Sobrancelha", min: 30 },
+  "selagem": { nome: "Selagem", min: 60 },
+  "sobrancelha": { nome: "Sobrancelha", min: 10 },
   "acabamento": { nome: "Acabamento do cabelo", min: 30 },
-  "depilacao-nasal": { nome: "Depilação nasal", min: 30 },
-  "depilacao-auricular": { nome: "Depilação auricular", min: 30 },
-  "cabelo-selagem": { nome: "Corte de cabelo + selagem", min: 120 },
-  "cabelo-barba-selagem": { nome: "Corte de cabelo + barba + selagem", min: 150 },
+  "depilacao-nasal": { nome: "Depilação nasal", min: 20 },
+  "depilacao-auricular": { nome: "Depilação auricular", min: 20 },
+  "cabelo-selagem": { nome: "Corte de cabelo + selagem", min: 90 },
+  "cabelo-barba-selagem": { nome: "Corte de cabelo + barba + selagem", min: 110 },
   "pigmentacao-cabelo": { nome: "Pigmentação de cabelo", min: 30 },
   "pigmentacao-barba": { nome: "Pigmentação de barba", min: 30 }
 };
@@ -138,12 +138,14 @@ async function autorizar(request, env) {
 }
 
 async function listarAdmin(request, env) {
-  const de = new URL(request.url).searchParams.get("de");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(de || "")) return json({ erro: "Data inválida." }, 400);
-  const { results } = await env.DB
-    .prepare("SELECT id, nome, telefone, servico, data, hora, duracao FROM agendamentos WHERE data >= ? ORDER BY data, hora LIMIT 1000")
-    .bind(de)
-    .all();
+  const params = new URL(request.url).searchParams;
+  const de = params.get("de"), ate = params.get("ate");
+  const dataOk = (t) => /^\d{4}-\d{2}-\d{2}$/.test(t || "");
+  if (!dataOk(de) || (ate && !dataOk(ate))) return json({ erro: "Data inválida." }, 400);
+  const consulta = ate
+    ? env.DB.prepare("SELECT id, nome, telefone, servico, data, hora, duracao FROM agendamentos WHERE data >= ? AND data <= ? ORDER BY data, hora LIMIT 1000").bind(de, ate)
+    : env.DB.prepare("SELECT id, nome, telefone, servico, data, hora, duracao FROM agendamentos WHERE data >= ? ORDER BY data, hora LIMIT 1000").bind(de);
+  const { results } = await consulta.all();
   return json(results);
 }
 

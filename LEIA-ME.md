@@ -28,6 +28,7 @@ Os textos estão na função `montarExtras()` em `app.js`. Revise com a barbeari
 
 Endereço: `seusite/admin.html` (não aparece no site nem no Google). Login com um único usuário.
 
+- **Calendário:** visão do mês inteiro; cada dia mostra quantos agendamentos tem. Toque em um dia para abrir a agenda dele.
 - **Por dia:** agenda visual (blocos por horário, com nome, serviço e telefone).
 - **Lista:** todos os agendamentos de hoje em diante, com nome, telefone e serviço.
 - **Marcar para um cliente:** o barbeiro escolhe nome, WhatsApp, serviço, dia e horário (só aparecem
@@ -43,6 +44,15 @@ Acesso (guardado na Cloudflare, nunca no código ou no GitHub):
 
 O horário de funcionamento e a lista de serviços do painel vêm do servidor (`worker.js`),
 então ficam sempre iguais aos do site.
+
+## Duração dos serviços
+
+Cabelo 30 min · Barba 30 min · Cabelo + barba 50 min · Cabelo + barba + sobrancelha 60 min ·
+Selagem 60 min · Sobrancelha 10 min · Depilação (nasal e auricular) 20 min ·
+Acabamento 30 min · Cabelo + selagem 90 min · Cabelo + barba + selagem 110 min ·
+Pigmentação (cabelo e barba) 30 min.
+Os horários continuam de 30 em 30 min; o serviço bloqueia o tempo que dura (um de 50 min às 08:00
+ocupa 08:00 e 08:30). Mude em `app.js` e `worker.js` (os dois devem ficar iguais).
 
 ## Ver no computador (modo demonstração)
 
