@@ -77,10 +77,12 @@ function avisar(html, ms = 7000) {
 }
 
 // ---------- lista ----------
+const ehFechado = (a) => a.servico === "__FECHADO__";
+
 function filtrar() {
   const hoje = iso(new Date());
   const lim = new Date(); lim.setDate(lim.getDate() + 6);
-  return estado.lista.filter((a) => a.data >= hoje).filter((a) =>
+  return estado.lista.filter((a) => !ehFechado(a) && a.data >= hoje).filter((a) =>
     estado.filtro === "hoje" ? a.data === hoje :
     estado.filtro === "semana" ? a.data <= iso(lim) : true);
 }
@@ -160,6 +162,15 @@ async function carregar() {
 async function cancelar(id) {
   const a = estado.lista.find((x) => x.id === id);
   if (!a) return;
+  if (ehFechado(a)) {
+    if (!confirm(`Reabrir ${formatarData(a.data)} das ${a.hora} às ${paraHHMM(paraMin(a.hora) + a.duracao)}?\n\nOs horários voltam a ficar livres no site.`)) return;
+    const r = await api("DELETE", "/api/admin/agendamentos?id=" + id);
+    if (r.status !== 200 && r.status !== 404) { avisar("<strong>Não foi possível reabrir.</strong>" + esc(mensagemErro(r))); return; }
+    fecharDetalhe();
+    estado.lista = estado.lista.filter((x) => x.id !== id); desenhar();
+    avisar("<strong>Horários reabertos.</strong>", 5000);
+    return;
+  }
   const ok = confirm(`Cancelar o horário de ${a.nome}?\n\n${a.servico}\n${formatarData(a.data)} às ${a.hora}\n\nO horário volta a ficar livre no site.`);
   if (!ok) return;
   const res = await api("DELETE", "/api/admin/agendamentos?id=" + id);
@@ -184,7 +195,7 @@ function desenharDia() {
 
   // tira com os próximos 14 dias e quantos agendamentos cada um tem
   const contagem = {};
-  estado.lista.forEach((a) => { contagem[a.data] = (contagem[a.data] || 0) + 1; });
+  estado.lista.filter((a) => !ehFechado(a)).forEach((a) => { contagem[a.data] = (contagem[a.data] || 0) + 1; });
   let chips = "";
   for (let i = 0; i < 14; i++) {
     const dt = somarDias(new Date(), i), di = iso(dt), n = contagem[di] || 0;
@@ -196,11 +207,13 @@ function desenharDia() {
   if (ativo) $("tira").scrollLeft = Math.max(0, ativo.offsetLeft - 120);
 
   const itens = estado.lista.filter((a) => a.data === d).sort((a, b) => a.hora.localeCompare(b.hora));
+  const nClientes = itens.filter((a) => !ehFechado(a)).length;
   const exp = exps[dataLocal(d).getDay()];
   const caixa = $("tempo-caixa");
   $("dia-resumo").textContent = !exp && !itens.length ? "" :
-    (itens.length ? itens.length + (itens.length === 1 ? " agendamento" : " agendamentos") + " neste dia. Toque em um horário para ver os detalhes."
-                  : "Nenhum agendamento neste dia. Todos os horários estão livres.");
+    (nClientes ? nClientes + (nClientes === 1 ? " agendamento" : " agendamentos") + " neste dia. Toque em um horário para ver os detalhes."
+                : itens.length ? "Nenhum cliente neste dia (há horários fechados)."
+                : "Nenhum agendamento neste dia. Todos os horários estão livres.");
   if (!exp && !itens.length) { caixa.innerHTML = '<p class="vazio">A barbearia não atende neste dia.</p>'; return; }
 
   // faixa de horas: o expediente, ampliada se houver algo fora dele
@@ -216,8 +229,10 @@ function desenharDia() {
   }
   itens.forEach((a) => {
     const topo = (paraMin(a.hora) - ini) / 30 * ALTURA + 2, alto = a.duracao / 30 * ALTURA - 4;
-    html += `<button type="button" class="bloco${a.duracao < 30 ? " curto" : ""}" data-id="${a.id}" style="top:${topo}px;height:${alto}px">` +
-      `<b>${esc(a.hora)} · ${esc(a.nome)}</b><span>${esc(a.servico)} · ${esc(fmtFone(a.telefone))}</span>` +
+    const trava = ehFechado(a);
+    html += `<button type="button" class="bloco${a.duracao < 30 ? " curto" : ""}${trava ? " trava" : ""}" data-id="${a.id}" style="top:${topo}px;height:${alto}px">` +
+      (trava ? `<b>🔒 Fechado · ${esc(a.hora)}</b><span>${esc(a.nome)}</span>`
+             : `<b>${esc(a.hora)} · ${esc(a.nome)}</b><span>${esc(a.servico)} · ${esc(fmtFone(a.telefone))}</span>`) +
       (a.duracao >= 60 ? `<span>até ${paraHHMM(paraMin(a.hora) + a.duracao)}</span>` : "") + `</button>`;
   });
   if (d === hojeIso) {
@@ -238,12 +253,15 @@ async function irParaDia(di) {
 function abrirDetalhe(id) {
   const a = estado.lista.find((x) => x.id === id);
   if (!a) return;
-  fecharNovo();
+  fecharNovo(); fecharFechar();
   estado.aberto = id;
   $("d-quando").textContent = formatarData(a.data) + " · " + a.hora + " às " + paraHHMM(paraMin(a.hora) + a.duracao);
-  $("d-nome").textContent = a.nome;
-  $("d-info").textContent = a.servico + " · " + fmtFone(a.telefone);
-  $("d-whats").href = "https://wa.me/" + foneWhats(a.telefone);
+  const trava = ehFechado(a);
+  $("d-nome").textContent = trava ? "Agenda fechada" : a.nome;
+  $("d-info").textContent = trava ? a.nome : a.servico + " · " + fmtFone(a.telefone);
+  $("d-whats").hidden = trava;
+  $("d-cancelar").textContent = trava ? "Reabrir horários" : "Cancelar horário";
+  if (!trava) $("d-whats").href = "https://wa.me/" + foneWhats(a.telefone);
   $("detalhe").hidden = false;
 }
 function fecharDetalhe() { estado.aberto = null; $("detalhe").hidden = true; }
@@ -255,7 +273,11 @@ function desenharCalendario() {
   const ini = iso(primeiro), fim = iso(new Date(ano, mes, ultimo)), hojeIso = iso(new Date());
   const exps = expediente();
   const contagem = {}; let total = 0;
-  estado.lista.filter((a) => a.data >= ini && a.data <= fim).forEach((a) => { contagem[a.data] = (contagem[a.data] || 0) + 1; total++; });
+  const trancados = new Set();
+  estado.lista.filter((a) => a.data >= ini && a.data <= fim).forEach((a) => {
+    if (ehFechado(a)) { trancados.add(a.data); return; }
+    contagem[a.data] = (contagem[a.data] || 0) + 1; total++;
+  });
   const maximo = Math.max(6, ...Object.values(contagem));
 
   $("cal-titulo").textContent = primeiro.toLocaleDateString("pt-BR", { month: "long" }) + " " + primeiro.getFullYear();
@@ -263,9 +285,9 @@ function desenharCalendario() {
   for (let i = 0; i < primeiro.getDay(); i++) html += '<div class="cal-dia cal-vazio"></div>';
   for (let d = 1; d <= ultimo; d++) {
     const dt = new Date(ano, mes, d), di = iso(dt), n = contagem[di] || 0;
-    html += `<button type="button" class="cal-dia${exps[dt.getDay()] ? "" : " fechado"}${di === hojeIso ? " hoje" : ""}" data-dia="${di}" ` +
+    html += `<button type="button" class="cal-dia${exps[dt.getDay()] ? "" : " fechado"}${di === hojeIso ? " hoje" : ""}${trancados.has(di) ? " trancado" : ""}" data-dia="${di}" ` +
       `style="--n:${(n / maximo).toFixed(2)}" aria-label="${esc(formatarData(di))}: ${n} agendamento${n === 1 ? "" : "s"}">` +
-      `<b>${d}</b>${n ? `<span class="conta">${n}</span>` : ""}</button>`;
+      `<b>${d}</b>${n ? `<span class="conta">${n}</span>` : ""}${trancados.has(di) ? '<span class="cadeado">🔒</span>' : ""}</button>`;
   }
   $("cal-grade").innerHTML = html;
   $("cal-resumo").textContent = (total ? total + (total === 1 ? " agendamento" : " agendamentos") + " neste mês. " : "Nenhum agendamento neste mês. ") +
@@ -317,7 +339,7 @@ function mudouServicoNovo() {
 
 function abrirNovo() {
   if (!estado.config) { avisar("<strong>Os dados ainda não carregaram.</strong>Toque em Atualizar e tente de novo."); return; }
-  fecharDetalhe();
+  fecharDetalhe(); fecharFechar();
   const sel = $("n-servico");
   if (!sel.options.length) {
     const ops = estado.config.servicos.map((x) => `<option value="${esc(x.id)}">${esc(x.nome)} · ${textoDuracao(x.min)}</option>`).join("");
@@ -412,7 +434,7 @@ function mostrarPainel() {
 function sair(mensagem) {
   gravarToken("");
   estado.token = ""; estado.lista = []; estado.config = null;
-  fecharDetalhe(); fecharNovo();
+  fecharDetalhe(); fecharNovo(); fecharFechar();
   $("n-servico").innerHTML = ""; $("n-servico2").innerHTML = ""; $("n-servico3").innerHTML = "";
   $("painel").hidden = true;
   $("login").hidden = false;
@@ -478,6 +500,40 @@ $("cal-grade").addEventListener("click", (e) => {
 
 // marcar para um cliente
 $("abrir-novo").addEventListener("click", abrirNovo);
+
+// ---------- fechar a agenda ----------
+function abrirFechar() {
+  fecharDetalhe(); fecharNovo();
+  $("f-data").value = estado.dia >= iso(new Date()) ? estado.dia : iso(new Date());
+  $("f-ate").value = ""; $("f-motivo").value = ""; $("f-inteiro").checked = true;
+  $("f-horas").style.display = "none"; $("f-erro").hidden = true;
+  $("fechar").hidden = false;
+}
+function fecharFechar() { $("fechar").hidden = true; }
+$("abrir-fechar").addEventListener("click", abrirFechar);
+$("fechar-x").addEventListener("click", fecharFechar);
+$("f-inteiro").addEventListener("change", () => { $("f-horas").style.display = $("f-inteiro").checked ? "none" : "flex"; });
+$("f-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const erro = (t) => { $("f-erro").textContent = t; $("f-erro").hidden = !t; };
+  erro("");
+  const corpo = { data: $("f-data").value, motivo: $("f-motivo").value };
+  if (!corpo.data) return erro("Escolha o dia.");
+  if ($("f-ate").value) corpo.ate = $("f-ate").value;
+  if (!$("f-inteiro").checked) {
+    corpo.inicio = $("f-inicio").value; corpo.fim = $("f-fim").value;
+    if (!corpo.inicio || !corpo.fim || corpo.fim <= corpo.inicio) return erro("Confira os horários: o fim precisa ser depois do início.");
+  }
+  $("f-enviar").disabled = true; $("f-enviar").textContent = "Fechando...";
+  const res = await api("POST", "/api/admin/fechar", corpo);
+  $("f-enviar").disabled = false; $("f-enviar").textContent = "Fechar agenda";
+  if (res.status === 401) { fecharFechar(); sair("Sessão expirada. Entre novamente."); return; }
+  if (res.status !== 201) return erro(mensagemErro(res));
+  fecharFechar();
+  await carregarDados();
+  desenhar();
+  avisar("<strong>Agenda fechada.</strong>O site não mostra mais esses horários. Toque no bloco 🔒 para reabrir.", 7000);
+});
 $("novo-fechar").addEventListener("click", fecharNovo);
 $("n-fechar2").addEventListener("click", fecharNovo);
 $("n-outro").addEventListener("click", abrirNovo);

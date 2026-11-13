@@ -6,7 +6,7 @@ const CONFIG = {
   whatsapp: "5534984099223",          // DDI + DDD + número, só dígitos
   telefoneExibicao: "(34) 98409-9223",
   instagram: { usuario: "joycsantanna_", url: "https://www.instagram.com/joycsantanna_/" },
-  endereco: "",                       // preencha (ex.: "Rua X, 123 - Bairro, Cidade") para mostrar a seção "Onde estamos"
+  endereco: "R. Goiás, 1395 - Vila Santa Maria - Galeria Dom Center",                       // preencha (ex.: "Rua X, 123 - Bairro, Cidade") para mostrar a seção "Onde estamos"
   intervaloMin: 30,                   // de quanto em quanto tempo aparecem horários
   // expediente por dia da semana: 0 = domingo, 1 = segunda ... 6 = sábado. Dia sem linha = fechado.
   expediente: {

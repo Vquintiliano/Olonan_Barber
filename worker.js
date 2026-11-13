@@ -35,6 +35,7 @@ const json = (dados, status = 200) =>
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
   });
 
+const paraHHMM = (min) => String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0");
 const paraMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 
 async function listar(request, env) {
@@ -154,6 +155,61 @@ async function listarAdmin(request, env) {
   return json(results);
 }
 
+// Fechar a agenda: guarda como um "agendamento" especial (servico "__FECHADO__"),
+// assim o site já trata como horário ocupado, sem mudar o banco.
+async function fecharAgenda(request, env) {
+  let c;
+  try { c = await request.json(); } catch { return json({ erro: "Requisição inválida." }, 400); }
+  const dataOk = (t) => /^\d{4}-\d{2}-\d{2}$/.test(t || "");
+  const horaOk = (t) => /^\d{2}:\d{2}$/.test(t || "");
+  if (!dataOk(c.data) || (c.ate && !dataOk(c.ate)) || (c.inicio && !horaOk(c.inicio)) || (c.fim && !horaOk(c.fim))) {
+    return json({ erro: "Data ou hora inválida." }, 400);
+  }
+  const ate = c.ate || c.data;
+  if (ate < c.data) return json({ erro: "A data final vem antes da inicial." }, 400);
+  const motivo = String(c.motivo || "").trim().slice(0, 60) || "Agenda fechada";
+
+  const [a, m, d] = c.data.split("-").map(Number);
+  const dias = [];
+  for (let i = 0; i < 90; i++) {
+    const dt = new Date(a, m - 1, d + i);
+    const di = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+    if (di > ate) break;
+    if (EXPEDIENTE[dt.getDay()]) dias.push({ di, exp: EXPEDIENTE[dt.getDay()] });
+  }
+  if (!dias.length) return json({ erro: "Nenhum dia de atendimento nesse período." }, 400);
+
+  // monta os bloqueios e confere se já existe cliente marcado no meio
+  const novos = [], conflitos = [];
+  for (const { di, exp } of dias) {
+    const ini = c.inicio ? Math.max(paraMin(c.inicio), paraMin(exp.abre)) : paraMin(exp.abre);
+    const fim = c.fim ? Math.min(paraMin(c.fim), paraMin(exp.fecha)) : paraMin(exp.fecha);
+    if (fim <= ini) continue;
+    const { results } = await env.DB.prepare("SELECT hora, duracao, servico FROM agendamentos WHERE data = ?").bind(di).all();
+    const clientes = results.filter((o) => o.servico !== "__FECHADO__" && ini < paraMin(o.hora) + o.duracao && fim > paraMin(o.hora));
+    if (clientes.length) { conflitos.push(di); continue; }
+    // pedaços ainda livres (já fechados antes não duplicam)
+    const fechados = results.filter((o) => o.servico === "__FECHADO__").map((o) => [paraMin(o.hora), paraMin(o.hora) + o.duracao]).sort((x, y) => x[0] - y[0]);
+    let cur = ini;
+    for (const [fi, ff] of fechados) {
+      if (ff <= cur || fi >= fim) continue;
+      if (fi > cur) novos.push({ di, ini: cur, fim: fi });
+      cur = Math.max(cur, ff);
+    }
+    if (cur < fim) novos.push({ di, ini: cur, fim });
+  }
+  if (conflitos.length) {
+    return json({ erro: "Já há cliente marcado em: " + conflitos.map((x) => x.split("-").reverse().slice(0, 2).join("/")).join(", ") + ". Cancele esses horários antes de fechar." }, 409);
+  }
+  for (const n of novos) {
+    await env.DB
+      .prepare("INSERT INTO agendamentos (nome, telefone, servico, data, hora, duracao) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(motivo, "0000000000", "__FECHADO__", n.di, paraHHMM(n.ini), n.fim - n.ini)
+      .run();
+  }
+  return json({ ok: true, criados: novos.length }, 201);
+}
+
 async function cancelarAdmin(request, env) {
   const id = Number(new URL(request.url).searchParams.get("id"));
   if (!Number.isInteger(id) || id <= 0) return json({ erro: "Agendamento inválido." }, 400);
@@ -188,6 +244,10 @@ export default {
         } catch (e) {
           return json({ erro: "Erro no servidor." }, 500);
         }
+      }
+      if (url.pathname === "/api/admin/fechar" && request.method === "POST") {
+        if (!env.DB) return json({ erro: "Banco de dados não configurado." }, 500);
+        try { return await fecharAgenda(request, env); } catch (e) { return json({ erro: "Erro no servidor." }, 500); }
       }
       return json({ erro: "Não encontrado." }, 404);
     }

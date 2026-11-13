@@ -46,8 +46,8 @@
     .btn-perigo:hover { background: rgba(255,157,143,.12); }
     .vazio { text-align: center; color: var(--suave); padding: 50px 10px; border: 1px dashed var(--borda); border-radius: 12px; }
     .aviso-erro { color: var(--erro); margin: 0; font-weight: 500; }
-    .abas { display: flex; gap: 6px; padding: 4px; margin-bottom: 18px; border: 1px solid var(--borda); border-radius: 999px; width: fit-content; }
-    .aba { padding: 9px 20px; border-radius: 999px; border: 0; cursor: pointer; background: transparent; color: var(--texto); font: 600 .9rem "Inter", sans-serif; transition: background .2s, color .2s; }
+    .abas { display: flex; gap: 2px; padding: 4px; margin-bottom: 18px; border: 1px solid var(--borda); border-radius: 999px; width: fit-content; max-width: 100%; }
+    .aba { padding: 9px 13px; white-space: nowrap; border-radius: 999px; border: 0; cursor: pointer; background: transparent; color: var(--texto); font: 600 .9rem "Inter", sans-serif; transition: background .2s, color .2s; }
     .aba.ativo { background: var(--destaque); color: var(--sobre-destaque); }
     .dia-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
     .seta { width: 42px; height: 42px; flex: none; border-radius: 50%; cursor: pointer; background: transparent; color: var(--texto); border: 1px solid var(--borda); font-size: 1.2rem; transition: border-color .2s, background .2s; }
@@ -122,6 +122,9 @@
     .cal-dia b { font: 700 1.2rem "Cormorant Garamond", Georgia, serif; line-height: 1; }
     .cal-dia .conta { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--destaque); color: var(--sobre-destaque); font-size: .68rem; font-weight: 700; }
     .cal-dia.fechado { opacity: .4; }
+    .cal-dia.trancado { border-style: dashed; background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(255,255,255,.07) 6px 12px); }
+    .cal-dia .cadeado { font-size: .62rem; opacity: .8; }
+    .bloco.trava { background: repeating-linear-gradient(135deg, #2c0101 0 8px, #3a0a0a 8px 16px); border-style: dashed; }
     .cal-dia.hoje { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); }
     .cal-vazio { visibility: hidden; }
     .toast {
@@ -164,6 +167,7 @@
         </div>
       </div>
       <button type="button" class="btn btn-novo" id="abrir-novo">+ Marcar para um cliente</button>
+      <button type="button" class="btn btn-contorno btn-novo" id="abrir-fechar">Fechar agenda (folga, férias, almoço)</button>
       <div class="abas" role="tablist">
         <button type="button" class="aba ativo" data-aba="dia" role="tab">Por dia</button>
         <button type="button" class="aba" data-aba="calendario" role="tab">Calendário</button>
@@ -221,6 +225,37 @@
       <a class="btn btn-contorno" id="d-whats" target="_blank" rel="noopener">Chamar no WhatsApp</a>
       <button type="button" class="btn btn-perigo" id="d-cancelar">Cancelar horário</button>
     </div>
+  </div>
+
+  <div class="sheet" id="fechar" role="dialog" aria-label="Fechar a agenda" hidden>
+    <button type="button" class="sheet-fechar" id="fechar-x" aria-label="Fechar">×</button>
+    <div id="f-cabecalho">
+      <p class="meu-titulo">Bloquear horários</p>
+      <h2>Fechar a agenda</h2>
+    </div>
+    <form class="novo-form" id="f-form" novalidate>
+      <div>
+        <label for="f-data">Dia (ou primeiro dia)</label>
+        <input type="date" id="f-data">
+      </div>
+      <div>
+        <label for="f-ate">Até o dia (opcional, para vários dias)</label>
+        <input type="date" id="f-ate">
+      </div>
+      <div>
+        <label><input type="checkbox" id="f-inteiro" checked> Dia inteiro</label>
+      </div>
+      <div id="f-horas" style="display:none;gap:10px">
+        <div style="flex:1"><label for="f-inicio">De</label><input type="time" id="f-inicio" value="12:00" step="1800"></div>
+        <div style="flex:1"><label for="f-fim">Até</label><input type="time" id="f-fim" value="13:00" step="1800"></div>
+      </div>
+      <div>
+        <label for="f-motivo">Motivo (só você vê)</label>
+        <input type="text" id="f-motivo" maxlength="60" placeholder="Ex.: folga, almoço, férias">
+      </div>
+      <p class="aviso-erro" id="f-erro" hidden></p>
+      <button type="submit" class="btn" id="f-enviar">Fechar agenda</button>
+    </form>
   </div>
 
   <div class="sheet" id="novo" role="dialog" aria-label="Marcar horário para um cliente" hidden>
