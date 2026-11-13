@@ -54,7 +54,12 @@ async function criar(request, env) {
 
   const nome = String(corpo.nome || "").trim().slice(0, 80);
   const telefone = String(corpo.telefone || "").replace(/\D/g, "").slice(0, 13);
-  const servico = SERVICOS[corpo.servico];
+  // aceita "servicos": [ids] (até 3) ou "servico": id
+  const ids = [...new Set(Array.isArray(corpo.servicos) ? corpo.servicos : [corpo.servico])].slice(0, 3);
+  const lista = ids.map((i) => SERVICOS[i]);
+  const servico = lista.length && lista.every(Boolean)
+    ? { nome: lista.map((x) => x.nome).join(" + "), min: lista.reduce((t, x) => t + x.min, 0) }
+    : null;
   const { data, hora } = corpo;
 
   if (nome.length < 2) return json({ erro: "Nome inválido." }, 400);

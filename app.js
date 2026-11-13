@@ -47,7 +47,22 @@ const paraMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h
 const paraHHMM = (min) => String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0");
 const dinheiro = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-const servicoAtual = () => CONFIG.servicos.find((s) => s.id === $("servico").value);
+// junta o 1º, 2º e 3º serviço (sem repetir) num só: soma tempo e preço
+const servicosEscolhidos = () => {
+  const ids = [...new Set(["servico", "servico2", "servico3"].map((i) => $(i).value).filter(Boolean))];
+  return ids.map((id) => CONFIG.servicos.find((s) => s.id === id)).filter(Boolean);
+};
+const servicoAtual = () => {
+  const l = servicosEscolhidos();
+  if (l.length === 1) return l[0];
+  return {
+    id: l.map((s) => s.id).join(","), ids: l.map((s) => s.id),
+    nome: l.map((s) => s.nome).join(" + "),
+    min: l.reduce((t, s) => t + s.min, 0),
+    preco: l.reduce((t, s) => t + s.preco, 0),
+    aPartir: l.some((s) => s.aPartir),
+  };
+};
 const dataLocal = (isoStr) => { const [a, m, d] = isoStr.split("-").map(Number); return new Date(a, m - 1, d); };
 const formatarData = (isoStr) => {
   const d = dataLocal(isoStr);
@@ -123,6 +138,10 @@ function montarPagina() {
   $("servico").innerHTML = CONFIG.servicos.map((s) =>
     `<option value="${s.id}">${s.nome} · ${textoPreco(s)} · ${textoDuracao(s.min)}</option>`
   ).join("");
+  const opcoesExtra = (rot) => `<option value="">${rot}</option>` + CONFIG.servicos.map((s) =>
+    `<option value="${s.id}">${s.nome} · ${textoPreco(s)} · ${textoDuracao(s.min)}</option>`).join("");
+  $("servico2").innerHTML = opcoesExtra("+ Adicionar 2º serviço (opcional)");
+  $("servico3").innerHTML = opcoesExtra("+ Adicionar 3º serviço (opcional)");
 
   const hoje = new Date();
   const limite = new Date(); limite.setDate(hoje.getDate() + CONFIG.diasAFrente);
@@ -212,7 +231,7 @@ async function enviar(e) {
 
   $("enviar").disabled = true;
   $("enviar").textContent = "Reservando...";
-  const res = await salvarAgendamento({ nome, telefone, servico: serv.id, data, hora: estado.horaEscolhida });
+  const res = await salvarAgendamento({ nome, telefone, servico: serv.ids ? serv.ids[0] : serv.id, servicos: serv.ids || [serv.id], data, hora: estado.horaEscolhida });
   $("enviar").disabled = false;
   $("enviar").textContent = "Confirmar agendamento";
 
@@ -254,7 +273,17 @@ $("horarios").addEventListener("click", (e) => {
   mostrarErro("");
   atualizarResumoVivo();
 });
-$("servico").addEventListener("change", () => atualizarHorarios().then(atualizarResumoVivo));
+function mudouServico() {
+  // 3º serviço só aparece depois do 2º; avisa quando a soma não cabe no dia
+  if (!$("servico2").value) { $("servico3").value = ""; }
+  $("servico3").hidden = !$("servico2").value;
+  const s = servicoAtual();
+  const av = $("aviso-combo");
+  av.hidden = servicosEscolhidos().length < 2;
+  av.textContent = "Total: " + textoPreco(s) + " · " + textoDuracao(s.min);
+  atualizarHorarios().then(atualizarResumoVivo);
+}
+["servico", "servico2", "servico3"].forEach((i) => $(i).addEventListener("change", mudouServico));
 $("data").addEventListener("change", () => atualizarHorarios().then(atualizarResumoVivo));
 $("telefone").addEventListener("input", (e) => { e.target.value = mascararTelefone(e.target.value); });
 $("form").addEventListener("submit", enviar);
@@ -358,7 +387,7 @@ async function acharProximoHorario() {
 }
 
 async function irParaHorario(dataIso, hora) {
-  $("servico").value = CONFIG.servicos[0].id;
+  $("servico").value = CONFIG.servicos[0].id; $("servico2").value = ""; $("servico3").value = ""; $("servico3").hidden = true;
   $("data").value = dataIso;
   await atualizarHorarios();
   const b = document.querySelector('.hora[data-hora="' + hora + '"]');

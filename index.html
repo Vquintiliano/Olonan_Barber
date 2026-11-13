@@ -90,8 +90,11 @@
     <h2 class="revelar">Agende seu horário</h2>
     <form id="form" class="form" novalidate>
       <div class="passo revelar">
-        <label for="servico">1. Serviço</label>
+        <label for="servico">1. Serviço <span class="opc">(pode somar até 3)</span></label>
         <select id="servico" required></select>
+        <select id="servico2" class="extra" aria-label="2º serviço (opcional)"></select>
+        <select id="servico3" class="extra" aria-label="3º serviço (opcional)" hidden></select>
+        <p class="aviso" id="aviso-combo" hidden></p>
       </div>
 
       <div class="passo revelar" style="--d:80ms">

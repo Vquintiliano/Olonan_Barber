@@ -313,3 +313,8 @@ select.destaque { animation: pop .5s var(--curva); box-shadow: 0 0 0 3px rgba(24
   .revelar { opacity: 1; }
   .check circle, .check path { stroke-dashoffset: 0; }
 }
+
+/* serviços extras no formulário */
+select.extra { margin-top: .5rem; }
+.opc { font-weight: 400; opacity: .7; font-size: .85em; }
+#aviso-combo { margin-top: .5rem; color: var(--destaque); }

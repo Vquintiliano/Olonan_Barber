@@ -28,6 +28,8 @@ Os textos estão na função `montarExtras()` em `app.js`. Revise com a barbeari
 
 Endereço: `seusite/admin.html` (não aparece no site nem no Google). Login com um único usuário.
 
+- **Vários serviços:** no formulário (site e painel) dá para somar até 3 serviços; o tempo e o preço são somados e o horário bloqueia o total.
+- **Marcar (aba):** atalho para abrir o formulário de marcar para um cliente.
 - **Calendário:** visão do mês inteiro; cada dia mostra quantos agendamentos tem. Toque em um dia para abrir a agenda dele.
 - **Por dia:** agenda visual (blocos por horário, com nome, serviço e telefone).
 - **Lista:** todos os agendamentos de hoje em diante, com nome, telefone e serviço.

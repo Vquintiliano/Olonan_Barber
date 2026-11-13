@@ -301,15 +301,31 @@ function mostrarAba(nome) {
 }
 
 // ---------- marcar para um cliente ----------
-function servicoNovo() { return estado.config.servicos.find((x) => x.id === $("n-servico").value); }
+function servicoNovo() {
+  const ids = [...new Set(["n-servico", "n-servico2", "n-servico3"].map((i) => $(i).value).filter(Boolean))];
+  const l = ids.map((id) => estado.config.servicos.find((x) => x.id === id)).filter(Boolean);
+  return { ids, nome: l.map((x) => x.nome).join(" + "), min: l.reduce((t, x) => t + x.min, 0) };
+}
+function mudouServicoNovo() {
+  if (!$("n-servico2").value) $("n-servico3").value = "";
+  $("n-servico3").hidden = !$("n-servico2").value;
+  const s = servicoNovo();
+  $("n-total").hidden = s.ids.length < 2;
+  $("n-total").textContent = "Total: " + textoDuracao(s.min);
+  atualizarHorariosNovo();
+}
 
 function abrirNovo() {
   if (!estado.config) { avisar("<strong>Os dados ainda não carregaram.</strong>Toque em Atualizar e tente de novo."); return; }
   fecharDetalhe();
   const sel = $("n-servico");
   if (!sel.options.length) {
-    sel.innerHTML = estado.config.servicos.map((x) => `<option value="${esc(x.id)}">${esc(x.nome)} · ${textoDuracao(x.min)}</option>`).join("");
+    const ops = estado.config.servicos.map((x) => `<option value="${esc(x.id)}">${esc(x.nome)} · ${textoDuracao(x.min)}</option>`).join("");
+    sel.innerHTML = ops;
+    $("n-servico2").innerHTML = '<option value="">+ 2º serviço (opcional)</option>' + ops;
+    $("n-servico3").innerHTML = '<option value="">+ 3º serviço (opcional)</option>' + ops;
   }
+  $("n-servico").selectedIndex = 0; $("n-servico2").value = ""; $("n-servico3").value = ""; $("n-servico3").hidden = true; $("n-total").hidden = true;
   const hoje = iso(new Date());
   $("n-nome").value = ""; $("n-fone").value = "";
   $("n-data").value = estado.dia >= hoje ? estado.dia : hoje;
@@ -361,7 +377,7 @@ async function marcarNovo(e) {
   if (avisarCliente) { try { aba = window.open("", "_blank"); } catch {} }
 
   $("n-enviar").disabled = true; $("n-enviar").textContent = "Marcando...";
-  const res = await api("POST", "/api/admin/agendamentos", { nome, telefone, servico: serv.id, data, hora });
+  const res = await api("POST", "/api/admin/agendamentos", { nome, telefone, servico: serv.ids[0], servicos: serv.ids, data, hora });
   $("n-enviar").disabled = false; $("n-enviar").textContent = "Marcar horário";
 
   if (res.status === 401) { if (aba) aba.close(); fecharNovo(); sair("Sessão expirada. Entre novamente."); return; }
@@ -397,7 +413,7 @@ function sair(mensagem) {
   gravarToken("");
   estado.token = ""; estado.lista = []; estado.config = null;
   fecharDetalhe(); fecharNovo();
-  $("n-servico").innerHTML = "";
+  $("n-servico").innerHTML = ""; $("n-servico2").innerHTML = ""; $("n-servico3").innerHTML = "";
   $("painel").hidden = true;
   $("login").hidden = false;
   $("senha").value = "";
@@ -465,7 +481,8 @@ $("abrir-novo").addEventListener("click", abrirNovo);
 $("novo-fechar").addEventListener("click", fecharNovo);
 $("n-fechar2").addEventListener("click", fecharNovo);
 $("n-outro").addEventListener("click", abrirNovo);
-$("n-servico").addEventListener("change", atualizarHorariosNovo);
+["n-servico", "n-servico2", "n-servico3"].forEach((i) => $(i).addEventListener("change", mudouServicoNovo));
+$("aba-marcar").addEventListener("click", abrirNovo);
 $("n-data").addEventListener("change", atualizarHorariosNovo);
 $("n-fone").addEventListener("input", (e) => { e.target.value = mascararTelefone(e.target.value); });
 $("n-horarios").addEventListener("click", (e) => {

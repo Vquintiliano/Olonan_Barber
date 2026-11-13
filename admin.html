@@ -168,6 +168,7 @@
         <button type="button" class="aba ativo" data-aba="dia" role="tab">Por dia</button>
         <button type="button" class="aba" data-aba="calendario" role="tab">Calendário</button>
         <button type="button" class="aba" data-aba="lista" role="tab">Lista</button>
+        <button type="button" class="aba" id="aba-marcar" role="tab">Marcar</button>
       </div>
       <p class="aviso-erro" id="erro-painel" role="alert" hidden></p>
 
@@ -238,8 +239,11 @@
         <input type="tel" id="n-fone" autocomplete="off" placeholder="(34) 99999-9999">
       </div>
       <div>
-        <label for="n-servico">Serviço</label>
+        <label for="n-servico">Serviço (até 3)</label>
         <select id="n-servico"></select>
+        <select id="n-servico2" style="margin-top:.5rem"></select>
+        <select id="n-servico3" style="margin-top:.5rem" hidden></select>
+        <p class="aviso" id="n-total" hidden></p>
       </div>
       <div>
         <label for="n-data">Dia</label>
