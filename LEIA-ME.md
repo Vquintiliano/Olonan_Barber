@@ -17,7 +17,13 @@ mude também as constantes no começo de `worker.js`.
 ## Endereço (opcional)
 
 No topo de `app.js`, preencha `endereco: ""` (ex.: `"Rua X, 123 - Bairro, Cidade"`).
-Já está preenchido com R. Goiás, 1395 - Vila Santa Maria - Galeria Dom Center. Com isso aparece a seção "Onde estamos" com botão para abrir no mapa.
+Já está preenchido com Rua Goiás 1395, Vila Santa Maria - Galeria Dom Center - Sala 03. Com isso aparece a seção "Onde estamos" com botão para abrir no mapa.
+
+## Cursos
+
+Página `cursos.html` (link "Cursos" no topo, no início e no rodapé do site). O cliente preenche nome e WhatsApp
+(cidade e experiência são opcionais) e o WhatsApp da barbearia abre com a mensagem pronta falando do curso.
+O texto da mensagem fica no final do próprio `cursos.html`.
 
 ## Perguntas frequentes
 

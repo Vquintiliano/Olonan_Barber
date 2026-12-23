@@ -17,16 +17,21 @@ const SERVICOS = {
   "cabelo-selagem": { nome: "Corte de cabelo + selagem", min: 90 },
   "cabelo-barba-selagem": { nome: "Corte de cabelo + barba + selagem", min: 110 },
   "pigmentacao-cabelo": { nome: "Pigmentação de cabelo", min: 30 },
-  "pigmentacao-barba": { nome: "Pigmentação de barba", min: 30 }
+  "pigmentacao-barba": { nome: "Pigmentação de barba", min: 30 },
+  "platinado-luzes": { nome: "Platinado / luzes", min: 60 },
+  "botox-capilar": { nome: "Botox capilar", min: 30 },
+  "barba-acabamento": { nome: "Barba + acabamento do cabelo", min: 30 },
+  "hidratacao-capilar": { nome: "Hidratação capilar", min: 25 }
 };
 
 // Expediente por dia da semana (0 = domingo ... 6 = sábado). Dia sem linha = fechado.
 const EXPEDIENTE = {
-  2: { abre: "08:00", fecha: "19:00" },
-  3: { abre: "08:00", fecha: "19:00" },
-  4: { abre: "08:00", fecha: "19:00" },
-  5: { abre: "08:00", fecha: "19:00" },
-  6: { abre: "08:00", fecha: "15:00" }
+  1: { abre: "09:00", fecha: "19:00" },
+  2: { abre: "09:00", fecha: "19:00" },
+  3: { abre: "09:00", fecha: "19:00" },
+  4: { abre: "09:00", fecha: "19:30" },
+  5: { abre: "09:00", fecha: "19:30" },
+  6: { abre: "08:00", fecha: "15:30" }
 };
 
 const json = (dados, status = 200) =>

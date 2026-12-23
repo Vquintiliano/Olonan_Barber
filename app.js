@@ -6,17 +6,18 @@ const CONFIG = {
   whatsapp: "5534984099223",          // DDI + DDD + número, só dígitos
   telefoneExibicao: "(34) 98409-9223",
   instagram: { usuario: "joycsantanna_", url: "https://www.instagram.com/joycsantanna_/" },
-  endereco: "R. Goiás, 1395 - Vila Santa Maria - Galeria Dom Center",                       // preencha (ex.: "Rua X, 123 - Bairro, Cidade") para mostrar a seção "Onde estamos"
+  endereco: "Rua Goiás 1395, Vila Santa Maria - Galeria Dom Center - Sala 03",                       // preencha (ex.: "Rua X, 123 - Bairro, Cidade") para mostrar a seção "Onde estamos"
   intervaloMin: 30,                   // de quanto em quanto tempo aparecem horários
   // expediente por dia da semana: 0 = domingo, 1 = segunda ... 6 = sábado. Dia sem linha = fechado.
   expediente: {
-    2: { abre: "08:00", fecha: "19:00" },
-    3: { abre: "08:00", fecha: "19:00" },
-    4: { abre: "08:00", fecha: "19:00" },
-    5: { abre: "08:00", fecha: "19:00" },
-    6: { abre: "08:00", fecha: "15:00" }
+    1: { abre: "09:00", fecha: "19:00" },
+    2: { abre: "09:00", fecha: "19:00" },
+    3: { abre: "09:00", fecha: "19:00" },
+    4: { abre: "09:00", fecha: "19:30" },
+    5: { abre: "09:00", fecha: "19:30" },
+    6: { abre: "08:00", fecha: "15:30" }
   },
-  textoHorario: ["Terça a sexta, das 08:00 às 19:00", "Sábado, das 08:00 às 15:00"],
+  textoHorario: ["Segunda a quarta, das 09:00 às 19:00", "Quinta e sexta, das 09:00 às 19:30", "Sábado, das 08:00 às 15:30"],
   diasAFrente: 30,                    // até quantos dias à frente aceita agendar
   // min = tempo reservado na agenda. aPartir = preço inicial (varia conforme o serviço)
   servicos: [
@@ -32,7 +33,11 @@ const CONFIG = {
     { id: "cabelo-selagem",        nome: "Corte de cabelo + selagem",           preco: 140, min: 90, aPartir: true },
     { id: "cabelo-barba-selagem",  nome: "Corte de cabelo + barba + selagem",   preco: 185, min: 110, aPartir: true },
     { id: "pigmentacao-cabelo",    nome: "Pigmentação de cabelo",               preco: 30,  min: 30 },
-    { id: "pigmentacao-barba",     nome: "Pigmentação de barba",                preco: 35,  min: 30 }
+    { id: "pigmentacao-barba",     nome: "Pigmentação de barba",                preco: 35,  min: 30 },
+    { id: "platinado-luzes",       nome: "Platinado / luzes",                   preco: 200, min: 60,  aPartir: true },
+    { id: "botox-capilar",         nome: "Botox capilar",                       preco: 70,  min: 30,  aPartir: true },
+    { id: "barba-acabamento",      nome: "Barba + acabamento do cabelo",        preco: 60,  min: 30 },
+    { id: "hidratacao-capilar",    nome: "Hidratação capilar",                  preco: 30,  min: 25 }
   ]
 };
 // Importante: se mudar serviços, duração ou horários aqui, mude também em worker.js
@@ -180,7 +185,7 @@ async function atualizarHorarios() {
   const exp = CONFIG.expediente[dia];
   if (!exp) {
     caixa.innerHTML = "";
-    $("aviso-dia").textContent = "Fechado em " + NOMES_DIAS[dia] + ". Atendemos " + CONFIG.textoHorario.join(" e ").toLowerCase() + ".";
+    $("aviso-dia").textContent = "Fechado em " + NOMES_DIAS[dia] + ". Atendemos " + CONFIG.textoHorario.join("; ").toLowerCase() + ".";
     $("aviso-dia").hidden = false;
     return;
   }
@@ -457,7 +462,7 @@ $("meu-fechar").addEventListener("click", () => { limparMeu(); $("meu-agendament
 // ---------- dúvidas, local e botão de WhatsApp ----------
 function montarExtras() {
   const itens = [
-    ["Quais são os dias e horários de atendimento?", "Atendemos " + CONFIG.textoHorario.join(" e ").toLowerCase() + ". Nos outros dias a barbearia fica fechada."],
+    ["Quais são os dias e horários de atendimento?", "Atendemos " + CONFIG.textoHorario.join("; ").toLowerCase() + ". Nos outros dias a barbearia fica fechada."],
     ["Como faço para agendar?", "Escolha o serviço, o dia e o horário aqui no site, informe seu nome e WhatsApp e confirme. Em seguida o WhatsApp da barbearia abre com a mensagem pronta: é só enviar."],
     ["Como remarco ou cancelo meu horário?", "Chame a barbearia no WhatsApp " + CONFIG.telefoneExibicao + " informando seu nome e o horário marcado."],
     ["Os valores “a partir de” são fixos?", "Não, são valores iniciais. Confirme o valor final com a barbearia pelo WhatsApp."],

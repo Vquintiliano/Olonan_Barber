@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3d0101">
+  <title>Cursos | Olonan Barbearia</title>
+  <meta name="description" content="Cursos da Olonan Barbearia. Preencha seus dados e fale com a gente no WhatsApp.">
+  <link rel="icon" href="logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topo" id="topo">
+    <div class="topo-caixa">
+      <a href="index.html" class="logo-texto" style="color:inherit;text-decoration:none">Olonan</a>
+      <a href="index.html#agendar" class="btn btn-pequeno">Agendar</a>
+    </div>
+  </header>
+
+  <section class="secao" style="padding-top:120px">
+    <h2>Cursos</h2>
+    <p style="margin:0 0 24px;opacity:.9">Quer aprender com a Olonan? Preencha seus dados e a gente continua a conversa pelo WhatsApp, com todas as informações sobre o curso.</p>
+
+    <form id="form" class="form" novalidate>
+      <div class="passo duas-colunas">
+        <div>
+          <label for="nome">Seu nome</label>
+          <input type="text" id="nome" autocomplete="name" required>
+        </div>
+        <div>
+          <label for="telefone">Seu WhatsApp</label>
+          <input type="tel" id="telefone" autocomplete="tel" placeholder="(34) 99999-9999" required>
+        </div>
+      </div>
+      <div class="passo">
+        <label for="cidade">Cidade <span style="font-weight:400;opacity:.7">(opcional)</span></label>
+        <input type="text" id="cidade" autocomplete="address-level2">
+      </div>
+      <div class="passo">
+        <label for="nivel">Sua experiência <span style="font-weight:400;opacity:.7">(opcional)</span></label>
+        <select id="nivel">
+          <option value="">Prefiro contar na conversa</option>
+          <option>Nunca cortei cabelo</option>
+          <option>Estou começando</option>
+          <option>Já trabalho como barbeiro(a)</option>
+        </select>
+      </div>
+      <p class="erro" id="erro" role="alert" hidden></p>
+      <button type="submit" class="btn" id="enviar">Continuar no WhatsApp</button>
+      <p style="margin:0;font-size:.85rem;opacity:.7">Ao continuar, o WhatsApp abre com a mensagem pronta. É só tocar em enviar.</p>
+    </form>
+  </section>
+
+  <footer class="rodape">
+    <p class="rodape-nome">Olonan Barbearia</p>
+    <p><a href="index.html">Voltar para o site</a></p>
+  </footer>
+
+  <script>
+    const WHATSAPP = "5534984099223"; // mesmo número do app.js
+    const $ = (id) => document.getElementById(id);
+    const mascara = (v) => {
+      const n = v.replace(/\D/g, "").slice(0, 11);
+      if (n.length <= 2) return n;
+      if (n.length <= 6) return "(" + n.slice(0, 2) + ") " + n.slice(2);
+      if (n.length <= 10) return "(" + n.slice(0, 2) + ") " + n.slice(2, 6) + "-" + n.slice(6);
+      return "(" + n.slice(0, 2) + ") " + n.slice(2, 7) + "-" + n.slice(7);
+    };
+    $("telefone").addEventListener("input", (e) => { e.target.value = mascara(e.target.value); });
+    $("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const erro = (t) => { $("erro").textContent = t; $("erro").hidden = !t; };
+      erro("");
+      const nome = $("nome").value.trim(), fone = $("telefone").value.trim();
+      const cidade = $("cidade").value.trim(), nivel = $("nivel").value;
+      if (nome.length < 2) return erro("Digite seu nome.");
+      if (fone.replace(/\D/g, "").length < 10) return erro("Digite um WhatsApp válido, com DDD.");
+      let msg = "Olá! Vim pelo site da Olonan e tenho interesse nos cursos. Gostaria de saber mais informações (conteúdo, valores e próximas turmas).\n\n" +
+        "Nome: " + nome + "\nWhatsApp: " + fone;
+      if (cidade) msg += "\nCidade: " + cidade;
+      if (nivel) msg += "\nExperiência: " + nivel;
+      window.location.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
+    });
+  </script>
+</body>
+</html>

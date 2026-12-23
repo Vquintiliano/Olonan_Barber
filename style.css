@@ -318,3 +318,10 @@ select.destaque { animation: pop .5s var(--curva); box-shadow: 0 0 0 3px rgba(24
 select.extra { margin-top: .5rem; }
 .opc { font-weight: 400; opacity: .7; font-size: .85em; }
 #aviso-combo { margin-top: .5rem; color: var(--destaque); }
+
+/* aba de cursos */
+.link-cursos { color: var(--texto); text-decoration: none; font-weight: 600; font-size: .9rem; margin-left: auto; margin-right: 14px; opacity: .85; }
+.link-cursos:hover { opacity: 1; text-decoration: underline; }
+.topo.compacto .link-cursos { display: none; }
+.link-hero-cursos { display: block; margin-top: 16px; color: var(--texto); font-weight: 600; text-decoration: none; opacity: .85; }
+.link-hero-cursos:hover { opacity: 1; text-decoration: underline; }
