@@ -167,7 +167,7 @@
         </div>
       </div>
       <button type="button" class="btn btn-novo" id="abrir-novo">+ Marcar para um cliente</button>
-      <button type="button" class="btn btn-contorno btn-novo" id="abrir-fechar">Fechar agenda (folga, férias, almoço)</button>
+      <button type="button" class="btn btn-contorno btn-novo" id="abrir-fechar">Fechar agenda / marcar curso</button>
       <div class="abas" role="tablist">
         <button type="button" class="aba ativo" data-aba="dia" role="tab">Por dia</button>
         <button type="button" class="aba" data-aba="calendario" role="tab">Calendário</button>
@@ -232,6 +232,7 @@
     <div id="f-cabecalho">
       <p class="meu-titulo">Bloquear horários</p>
       <h2>Fechar a agenda</h2>
+      <p style="margin:0 0 6px;opacity:.8;font-size:.9rem">Use para folga, férias, almoço ou para reservar o horário de um <b>curso</b>: o site deixa de oferecer esses horários.</p>
     </div>
     <form class="novo-form" id="f-form" novalidate>
       <div>
@@ -251,7 +252,13 @@
       </div>
       <div>
         <label for="f-motivo">Motivo (só você vê)</label>
-        <input type="text" id="f-motivo" maxlength="60" placeholder="Ex.: folga, almoço, férias">
+        <input type="text" id="f-motivo" maxlength="60" placeholder="Ex.: Curso de barbeiro, folga, almoço">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button type="button" class="btn btn-pequeno btn-contorno" data-motivo="Curso" style="margin:0">🎓 Curso</button>
+          <button type="button" class="btn btn-pequeno btn-contorno" data-motivo="Folga" style="margin:0">Folga</button>
+          <button type="button" class="btn btn-pequeno btn-contorno" data-motivo="Almoço" style="margin:0">Almoço</button>
+          <button type="button" class="btn btn-pequeno btn-contorno" data-motivo="Férias" style="margin:0">Férias</button>
+        </div>
       </div>
       <p class="aviso-erro" id="f-erro" hidden></p>
       <button type="submit" class="btn" id="f-enviar">Fechar agenda</button>

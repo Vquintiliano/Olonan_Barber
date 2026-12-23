@@ -231,7 +231,7 @@ function desenharDia() {
     const topo = (paraMin(a.hora) - ini) / 30 * ALTURA + 2, alto = a.duracao / 30 * ALTURA - 4;
     const trava = ehFechado(a);
     html += `<button type="button" class="bloco${a.duracao < 30 ? " curto" : ""}${trava ? " trava" : ""}" data-id="${a.id}" style="top:${topo}px;height:${alto}px">` +
-      (trava ? `<b>🔒 Fechado · ${esc(a.hora)}</b><span>${esc(a.nome)}</span>`
+      (trava ? `<b>${/^curso/i.test(a.nome) ? "🎓" : "🔒"} ${/^curso/i.test(a.nome) ? "" : "Fechado · "}${esc(a.hora)}</b><span>${esc(a.nome)}</span>`
              : `<b>${esc(a.hora)} · ${esc(a.nome)}</b><span>${esc(a.servico)} · ${esc(fmtFone(a.telefone))}</span>`) +
       (a.duracao >= 60 ? `<span>até ${paraHHMM(paraMin(a.hora) + a.duracao)}</span>` : "") + `</button>`;
   });
@@ -257,7 +257,7 @@ function abrirDetalhe(id) {
   estado.aberto = id;
   $("d-quando").textContent = formatarData(a.data) + " · " + a.hora + " às " + paraHHMM(paraMin(a.hora) + a.duracao);
   const trava = ehFechado(a);
-  $("d-nome").textContent = trava ? "Agenda fechada" : a.nome;
+  $("d-nome").textContent = trava ? (/^curso/i.test(a.nome) ? "Curso" : "Agenda fechada") : a.nome;
   $("d-info").textContent = trava ? a.nome : a.servico + " · " + fmtFone(a.telefone);
   $("d-whats").hidden = trava;
   $("d-cancelar").textContent = trava ? "Reabrir horários" : "Cancelar horário";
@@ -511,6 +511,12 @@ function abrirFechar() {
 }
 function fecharFechar() { $("fechar").hidden = true; }
 $("abrir-fechar").addEventListener("click", abrirFechar);
+$("f-form").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-motivo]");
+  if (!b) return;
+  $("f-motivo").value = b.dataset.motivo;
+  if (b.dataset.motivo === "Curso") { $("f-motivo").focus(); $("f-motivo").setSelectionRange(5, 5); }
+});
 $("fechar-x").addEventListener("click", fecharFechar);
 $("f-inteiro").addEventListener("change", () => { $("f-horas").style.display = $("f-inteiro").checked ? "none" : "flex"; });
 $("f-form").addEventListener("submit", async (e) => {
@@ -532,7 +538,7 @@ $("f-form").addEventListener("submit", async (e) => {
   fecharFechar();
   await carregarDados();
   desenhar();
-  avisar("<strong>Agenda fechada.</strong>O site não mostra mais esses horários. Toque no bloco 🔒 para reabrir.", 7000);
+  avisar("<strong>Agenda reservada.</strong>O site não mostra mais esses horários. Toque no bloco 🔒 para reabrir.", 7000);
 });
 $("novo-fechar").addEventListener("click", fecharNovo);
 $("n-fechar2").addEventListener("click", fecharNovo);

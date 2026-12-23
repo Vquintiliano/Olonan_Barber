@@ -35,6 +35,7 @@ Os textos estão na função `montarExtras()` em `app.js`. Revise com a barbeari
 Endereço: `seusite/admin.html` (não aparece no site nem no Google). Login com um único usuário.
 
 - **Vários serviços:** no formulário (site e painel) dá para somar até 3 serviços; o tempo e o preço são somados e o horário bloqueia o total.
+- **Cursos na agenda:** em "Fechar agenda / marcar curso", escolha o dia (ou vários dias), o horário e toque em "🎓 Curso" (pode completar o nome, ex.: "Curso de barbeiro"). O horário fica reservado e aparece como 🎓 na agenda.
 - **Fechar agenda:** botão no topo do painel. Fecha um dia, vários dias (férias) ou só um intervalo (almoço, folga). O site para de mostrar esses horários. Se já houver cliente no período, o painel avisa e não fecha. Para reabrir, toque no bloco 🔒 na agenda do dia. (Não precisa mexer no banco.)
 - **Marcar (aba):** atalho para abrir o formulário de marcar para um cliente.
 - **Calendário:** visão do mês inteiro; cada dia mostra quantos agendamentos tem. Toque em um dia para abrir a agenda dele.
